@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Trommel Maschine</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trommelmaschine Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Bauhaus Palette & Styling */
+    :root {
+      --bg-cream: #EAE6DF;
+      --bauhaus-black: #0D0D0D;
+      --bauhaus-red: #D9281C;
+      --bauhaus-blue: #174382;
+      --bauhaus-yellow: #F2CB05;
+      --bauhaus-white: #FFFFFF;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--bauhaus-black);
+      font-family: 'Space Grotesk', sans-serif;
+      text-transform: uppercase;
+      background-image: radial-gradient(#d1ccc0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    
+    .hardware-panel {
+      background: var(--bauhaus-white);
+      border: 6px solid var(--bauhaus-black);
+      box-shadow: 16px 16px 0px var(--bauhaus-black);
+      border-radius: 0;
+    }
+
+    /* Custom Range Sliders */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%; /* Circle contrast against squares */
+      background: var(--bauhaus-yellow);
+      border: 4px solid var(--bauhaus-black);
+      cursor: pointer;
+      margin-top: -8px;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: var(--bauhaus-black);
+    }
+    input[type=range]:focus { outline: none; }
+
+    /* Sequencer Buttons */
+    .step-btn {
+      background-color: var(--bauhaus-white);
+      border: 3px solid var(--bauhaus-black);
+      border-radius: 0;
+      transition: none; /* No soft transitions in Bauhaus */
+    }
+    .step-btn:hover {
+      background-color: var(--bauhaus-yellow);
+    }
+    .step-btn.active {
+      background-color: var(--bauhaus-red);
+    }
+    .step-btn.preset-active {
+      background-color: var(--bauhaus-blue);
+    }
+    .step-btn.current-step {
+      outline: 5px solid var(--bauhaus-yellow);
+      outline-offset: -5px;
+      z-index: 10;
+    }
+
+    /* Beat Markers (every 4th step) */
+    .beat-marker { 
+      background-color: #d8d3c8; 
+    }
+    .beat-marker.active { background-color: var(--bauhaus-red); }
+    .beat-marker.preset-active { background-color: var(--bauhaus-blue); }
+
+    .preset-btn {
+      background-color: var(--bauhaus-white);
+      color: var(--bauhaus-black);
+      border: 3px solid var(--bauhaus-black);
+      border-radius: 0;
+      font-weight: bold;
+    }
+    .preset-btn:hover {
+      background-color: var(--bauhaus-yellow);
+    }
+    .preset-btn.active {
+      background-color: var(--bauhaus-black);
+      color: var(--bauhaus-white);
+    }
+
+    .brutal-shadow {
+      box-shadow: 6px 6px 0px var(--bauhaus-black);
+    }
+    .brutal-shadow-sm {
+      box-shadow: 4px 4px 0px var(--bauhaus-black);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+  <div class="hardware-panel p-6 w-full max-w-7xl">
+    
+    <!-- Header & Global Controls -->
+    <div class="flex flex-col md:flex-row justify-between items-end mb-8 pb-6 border-b-6 border-black border-b-[6px]">
+      
+      <!-- Logo Section -->
+      <div class="flex items-center gap-4 mb-6 md:mb-0">
+        <!-- Bauhaus Geometry Logo -->
+        <div class="flex flex-col gap-1">
+          <div class="w-8 h-8 bg-[#D9281C] border-4 border-black"></div>
+          <div class="w-8 h-8 bg-[#F2CB05] rounded-full border-4 border-black"></div>
+          <div class="w-8 h-8 bg-[#174382] border-4 border-black"></div>
+        </div>
+        <div>
+          <h1 class="text-5xl font-black tracking-widest text-black leading-[0.9] mb-2">
+            TROMMEL<br>MASCHINE
+          </h1>
+          <div class="font-bold text-sm bg-black text-white px-3 py-1 inline-block border-2 border-black tracking-widest">
+            STATUS: <span id="statusDisplay" class="text-[#F2CB05]">READY</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-6">
+        <!-- Transport -->
+        <div class="flex gap-3">
+          <!-- Play: Blue Circle -->
+          <button id="playBtn" class="bg-[#174382] hover:bg-[#0c2850] text-white w-16 h-16 rounded-full flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all">
+            <i class="fas fa-play text-xl"></i>
+          </button>
+          <!-- Stop: Red Square -->
+          <button id="stopBtn" class="bg-[#D9281C] hover:bg-[#a51c14] text-white w-16 h-16 rounded-none flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all">
+            <i class="fas fa-stop text-xl"></i>
+          </button>
+          
+          <!-- Divider -->
+          <div class="w-2 h-16 bg-black mx-1 hidden md:block"></div>
+
+          <!-- Record: Black Circle -->
+          <button id="recordBtn" class="bg-black hover:bg-gray-800 text-white w-16 h-16 rounded-full flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all" title="Record MIDI">
+            <i id="recordIcon" class="fas fa-circle text-[#D9281C] text-xl transition-colors"></i>
+          </button>
+          <!-- Export: Yellow Square (Hidden by default) -->
+          <button id="exportBtn" class="bg-[#F2CB05] hover:bg-[#d4b200] text-black w-16 h-16 rounded-none flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all hidden" title="Export MIDI">
+            <i class="fas fa-file-export text-xl"></i>
+          </button>
+        </div>
+
+        <!-- Master Knobs (Sliders) -->
+        <div class="flex gap-4 text-xs font-bold text-black text-center tracking-widest bg-[#F2CB05] p-4 border-4 border-black brutal-shadow">
+          <div class="flex flex-col items-center w-16">
+            <label class="mb-3 border-b-2 border-black pb-1">TEMPO</label>
+            <input type="range" id="tempoSlider" min="60" max="200" value="120">
+            <span id="tempoValue" class="mt-2 bg-white px-2 border-2 border-black w-full">120</span>
+          </div>
+          <div class="flex flex-col items-center w-16">
+            <label class="mb-3 border-b-2 border-black pb-1">SWING</label>
+            <input type="range" id="swingSlider" min="0" max="100" value="0">
+            <span id="swingValue" class="mt-2 bg-white px-2 border-2 border-black w-full">0%</span>
+          </div>
+          <div class="flex flex-col items-center w-16">
+            <label class="mb-3 border-b-2 border-black pb-1">DRIVE</label>
+            <input type="range" id="driveSlider" min="0" max="1" step="0.01" value="0.0">
+            <span id="driveValue" class="mt-2 bg-white px-2 border-2 border-black w-full">0.0</span>
+          </div>
+          <div class="flex flex-col items-center w-16">
+            <label class="mb-3 border-b-2 border-black pb-1">MASTER</label>
+            <input type="range" id="masterSlider" min="0" max="1" step="0.01" value="0.8">
+            <span id="masterValue" class="mt-2 bg-white px-2 border-2 border-black w-full">80%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sequencer Grid -->
+    <div id="sequencer" class="space-y-3 mb-8 overflow-x-auto pb-4">
+      <!-- Generated via JS -->
+    </div>
+
+    <!-- Footer / Presets Library -->
+    <div class="border-t-6 border-black border-t-[6px] pt-8">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        <h3 class="text-2xl font-black text-black tracking-widest flex items-center gap-3">
+          <div class="w-5 h-5 bg-black"></div>
+          PATTERN LIBRARY
+        </h3>
+        <button id="clearAllBtn" class="bg-[#D9281C] hover:bg-[#a51c14] text-white text-sm py-2 px-6 border-4 border-black font-bold brutal-shadow active:translate-y-1 active:shadow-none transition-all">
+          CLEAR ALL ACTIVE
+        </button>
+      </div>
+
+      <!-- Category Grid -->
+      <div id="preset-categories-container" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8">
+        <!-- Generated via JS -->
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // --- AUDIO CONTEXT & NODES ---
+      let ctx;
+      let masterGain;
+      let driveNode;
+      
+      const initAudio = () => {
+        if (ctx) return;
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = ctx.createGain();
+        driveNode = ctx.createWaveShaper();
+        
+        masterGain.gain.value = 0.8;
+        driveNode.curve = makeDriveCurve(0.0);
+        driveNode.oversample = '4x';
+        
+        driveNode.connect(masterGain);
+        masterGain.connect(ctx.destination);
+      };
+
+      // --- STATE & CONFIG ---
+      const DRUM_NAMES = ["Kick", "Snare", "Hi-Hat", "Tom Low", "Tom Mid", "Tom High", "Clap", "Rim", "Cymbal"];
+      const NUM_STEPS = 16;
+      
+      let isPlaying = false;
+      let tempo = 120;
+      let swing = 0;
+      let driveAmount = 0.0;
+      let currentStep = 0;
+      
+      const activePresets = new Set();
+      
+      // --- MIDI RECORDING STATE ---
+      const MIDI_MAP = {
+        "Kick": 36, "Snare": 38, "Hi-Hat": 42, "Tom Low": 41, 
+        "Tom Mid": 45, "Tom High": 48, "Clap": 39, "Rim": 37, "Cymbal": 49
+      };
+      let isRecording = false;
+      let recordStartTime = null;
+      let recordedNotes = [];
+
+      // Track State
+      const tracks = {};
+      DRUM_NAMES.forEach(drum => {
+        tracks[drum] = {
+          vol: 0.8,
+          pitch: 1.0,
+          muted: false,
+          pattern: Array(NUM_STEPS).fill(0)
+        };
+      });
+
+      // --- 70 PATTERNS COMPRESSED ---
+      const RAW_PRESETS = [
+        // ELECTRONIC & DANCE
+        { name: 'House Basic', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Snare": "0000100000001000", "Hi-Hat": "0010001000100010", "Clap": "0000100000001000" } },
+        { name: 'Techno Pulse', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Hi-Hat": "0010001000100010", "Cymbal": "1000000000000000", "Tom Low": "0000001000000010" } },
+        { name: 'Electro Break', category: 'Electronic & Dance', patterns: { "Kick": "1000001000001000", "Snare": "0010000000100001", "Hi-Hat": "1101110111011101", "Rim": "0000100000000010" } },
+        { name: 'Synthwave', category: 'Electronic & Dance', patterns: { "Kick": "1000000010000000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111", "Tom Low": "0000000000001111" } },
+        { name: 'Glitch / IDM', category: 'Electronic & Dance', patterns: { "Kick": "1000000001000000", "Rim": "0000010000010000", "Tom High": "0010000000000100", "Hi-Hat": "1001000010000011" } },
+        { name: 'Trance Anthem', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Clap": "0000100000001000", "Hi-Hat": "0010001000100010", "Cymbal": "1000000000000000" } },
+        { name: 'Deep House', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Rim": "0000100000001000", "Hi-Hat": "0010001000100010", "Tom Mid": "0000000100000001" } },
+        { name: 'Acid House', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Snare": "0000100000001000", "Hi-Hat": "0110011001100110", "Cymbal": "0000000000000010" } },
+        { name: 'French Touch', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Clap": "0000100000001000", "Hi-Hat": "0101010101010101" } },
+        { name: 'Minimal Techno', category: 'Electronic & Dance', patterns: { "Kick": "1000000010000000", "Rim": "0000001000000000", "Hi-Hat": "0010000000100000", "Tom Low": "0000100000000010" } },
+        { name: 'Hardstyle', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Snare": "0000100000001000", "Clap": "0000100000001000", "Hi-Hat": "0000000000000000" } },
+        { name: 'Jungle', category: 'Electronic & Dance', patterns: { "Kick": "1000010000100000", "Snare": "0000100100001000", "Hi-Hat": "1010101010101010", "Cymbal": "1000000000000000" } },
+        { name: 'Breakbeat', category: 'Electronic & Dance', patterns: { "Kick": "1000001000100000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Electro Swing', category: 'Electronic & Dance', patterns: { "Kick": "1000100010001000", "Clap": "0000100000001000", "Hi-Hat": "1001100110011001" } },
+        { name: 'Synth Pop', category: 'Electronic & Dance', patterns: { "Kick": "1000000010000000", "Snare": "0000100000001000", "Hi-Hat": "0010001000100010", "Tom Low": "0000000000001010" } },
+
+        // URBAN & BASS
+        { name: 'Trap Beat', category: 'Urban & Bass', patterns: { "Kick": "1000000100100000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111", "Tom High": "0000000000000110" } },
+        { name: 'Dubstep', category: 'Urban & Bass', patterns: { "Kick": "1000000000100000", "Snare": "0000100000001000", "Hi-Hat": "1000100010001000", "Cymbal": "1000000000000000" } },
+        { name: 'Drum & Bass', category: 'Urban & Bass', patterns: { "Kick": "1000000001000000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Lo-Fi Boom Bap', category: 'Urban & Bass', patterns: { "Kick": "1000000100100000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010", "Rim": "0000000001000000" } },
+        { name: 'UK Garage', category: 'Urban & Bass', patterns: { "Kick": "1000000100100000", "Snare": "0000100000001001", "Hi-Hat": "0110011001100110" } },
+        { name: 'Drill', category: 'Urban & Bass', patterns: { "Kick": "1000010000100000", "Snare": "0000001000000010", "Hi-Hat": "1110111011111010" } },
+        { name: 'Classic Hip Hop', category: 'Urban & Bass', patterns: { "Kick": "1000010000100000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111" } },
+        { name: 'G-Funk', category: 'Urban & Bass', patterns: { "Kick": "1000000010010000", "Clap": "0000100000001000", "Hi-Hat": "1010101010101010", "Cymbal": "1000000000000000" } },
+        { name: 'East Coast Boom Bap', category: 'Urban & Bass', patterns: { "Kick": "1001000010000000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010", "Rim": "0000001000000000" } },
+        { name: 'R&B Smooth', category: 'Urban & Bass', patterns: { "Kick": "1000000010000000", "Rim": "0000100000001000", "Hi-Hat": "1000100010001000" } },
+        { name: 'Neo Soul', category: 'Urban & Bass', patterns: { "Kick": "1000001000000000", "Snare": "0000100000001000", "Hi-Hat": "0101010101010101", "Rim": "0010000000100000" } },
+        { name: 'Grime', category: 'Urban & Bass', patterns: { "Kick": "1000000010000000", "Clap": "0000001000000010", "Hi-Hat": "1010101010101010" } },
+        { name: 'Phonk', category: 'Urban & Bass', patterns: { "Kick": "1010000010100000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111" } },
+        { name: 'Jersey Club', category: 'Urban & Bass', patterns: { "Kick": "1000100010100100", "Snare": "0010001000000000", "Cymbal": "1000000000000000" } },
+        { name: 'Reggae Drop', category: 'Urban & Bass', patterns: { "Kick": "0000100000001000", "Rim": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Miami Bass', category: 'Urban & Bass', patterns: { "Kick": "1001001001001000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111" } },
+
+        // FUNK, SOUL & DISCO
+        { name: 'Funky Groove', category: 'Funk, Soul & Disco', patterns: { "Kick": "1001000010010000", "Snare": "0010001000100010", "Hi-Hat": "1111111111111111" } },
+        { name: 'Disco Fever', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000100010001000", "Snare": "0000100000001000", "Hi-Hat": "0010001000100010", "Clap": "0000100000001000" } },
+        { name: 'P-Funk', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000001010000000", "Clap": "0000100000001000", "Hi-Hat": "1010101010101010", "Tom Low": "0000000000001010" } },
+        { name: 'Motown', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000000010000000", "Snare": "0000100000001000", "Rim": "0000100000001000", "Hi-Hat": "1111111111111111" } },
+        { name: 'James Brown Snare', category: 'Funk, Soul & Disco', patterns: { "Kick": "1010000010000000", "Snare": "0000100101001010", "Hi-Hat": "1010101010101010" } },
+        { name: 'Boogie Shuffle', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000001010000000", "Clap": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Nu Disco', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000100010001000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111", "Clap": "0000100000001000" } },
+        { name: 'Minneapolis Sound', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000010010000000", "Rim": "0000100000001000", "Hi-Hat": "1010101010101010", "Tom Mid": "0000000000001100" } },
+        { name: 'Soul Ballad', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000000000000000", "Rim": "0000100000001000", "Hi-Hat": "1000100010001000" } },
+        { name: 'Rare Groove', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000010010000010", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Go-Go', category: 'Funk, Soul & Disco', patterns: { "Kick": "1000001000100000", "Rim": "0010000100100000", "Hi-Hat": "1010101010101010" } },
+
+        // LATIN & WORLD
+        { name: 'Afrobeat', category: 'Latin & World', patterns: { "Kick": "1010010010100100", "Tom Low": "0101001001010010", "Rim": "0010001000100010", "Hi-Hat": "1111111111111111" } },
+        { name: 'Bossa Nova', category: 'Latin & World', patterns: { "Kick": "1000100010001000", "Rim": "1001001000100100", "Hi-Hat": "1010101010101010" } },
+        { name: 'Reggaeton', category: 'Latin & World', patterns: { "Kick": "1000100010001000", "Snare": "0001001000010010", "Hi-Hat": "1010101010101010" } },
+        { name: 'Salsa Clave', category: 'Latin & World', patterns: { "Rim": "1001001000010100", "Tom High": "0010001000100010", "Tom Low": "0000100000001000" } },
+        { name: 'Samba', category: 'Latin & World', patterns: { "Kick": "1001100110011001", "Rim": "1001010010010100", "Hi-Hat": "1111111111111111" } },
+        { name: 'Cha Cha', category: 'Latin & World', patterns: { "Kick": "1000000010000000", "Rim": "1000100010001000", "Tom High": "0000100000001000", "Tom Low": "0000001000000010", "Hi-Hat": "1010101010101010" } },
+        { name: 'Mambo', category: 'Latin & World', patterns: { "Kick": "1000001010000010", "Rim": "0100100001001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Rumba', category: 'Latin & World', patterns: { "Kick": "1000100010001000", "Tom High": "0010000000100000", "Tom Low": "0000001000000010", "Rim": "1001001000100000" } },
+        { name: 'Calypso', category: 'Latin & World', patterns: { "Kick": "1000100010001000", "Snare": "0010001000100010", "Hi-Hat": "1010101010101010", "Tom High": "0100000001000000" } },
+        { name: 'Soca', category: 'Latin & World', patterns: { "Kick": "1000100010001000", "Snare": "0011001100110011", "Hi-Hat": "1111111111111111" } },
+        { name: 'Tango', category: 'Latin & World', patterns: { "Kick": "1000100010001000", "Snare": "0000010000000000", "Hi-Hat": "1010101010101010", "Rim": "1000100010000100" } },
+        { name: 'Afro-Cuban', category: 'Latin & World', patterns: { "Kick": "1000000010000000", "Rim": "1001001000100100", "Tom High": "0010000000100000", "Tom Low": "0000010000000100" } },
+        { name: 'Cumbia', category: 'Latin & World', patterns: { "Kick": "1000100010001000", "Hi-Hat": "0010001000100010", "Tom High": "0100010001000100" } },
+        { name: 'Merengue', category: 'Latin & World', patterns: { "Kick": "1010101010101010", "Rim": "1001001010010010" } },
+
+        // ROCK & POP
+        { name: 'Kraut Shuffle', category: 'Rock & Pop', patterns: { "Kick": "1010101010101010", "Snare": "0100101001001010", "Hi-Hat": "1010101010101010" } },
+        { name: 'Punk Rock', category: 'Rock & Pop', patterns: { "Kick": "1010001010100010", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010", "Cymbal": "1000000010000000" } },
+        { name: 'Classic Rock', category: 'Rock & Pop', patterns: { "Kick": "1000001010000000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Hard Rock', category: 'Rock & Pop', patterns: { "Kick": "1000100000100000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Indie Pop', category: 'Rock & Pop', patterns: { "Kick": "1000000010000010", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111" } },
+        { name: 'Grunge', category: 'Rock & Pop', patterns: { "Kick": "1000101010000000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Surf Rock', category: 'Rock & Pop', patterns: { "Kick": "1000100010001000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111", "Tom High": "0000000000001111" } },
+        { name: 'New Wave', category: 'Rock & Pop', patterns: { "Kick": "1000000010000000", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111", "Clap": "0000100000001000" } },
+        { name: 'Yacht Rock', category: 'Rock & Pop', patterns: { "Kick": "1000000010000000", "Rim": "0000100000001000", "Hi-Hat": "1111111111111111" } },
+        { name: 'Motorik Pulse', category: 'Rock & Pop', patterns: { "Kick": "1010101010101010", "Snare": "0000100000001000", "Hi-Hat": "1111111111111111" } },
+        { name: 'Prog Polyrhythm', category: 'Rock & Pop', patterns: { "Kick": "1001001001001000", "Snare": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+
+        // JAZZ & BLUES
+        { name: 'Jazz Swing', category: 'Jazz & Blues', patterns: { "Kick": "1000000010000000", "Rim": "0000100000001000", "Hi-Hat": "1001100110011001", "Cymbal": "1001100110011001" } },
+        { name: 'Blues Shuffle', category: 'Jazz & Blues', patterns: { "Kick": "1000100010001000", "Snare": "0000100000001000", "Hi-Hat": "1001100110011001" } },
+        { name: 'Bebop', category: 'Jazz & Blues', patterns: { "Kick": "1000000000000000", "Snare": "0010000001000000", "Hi-Hat": "0000100000001000", "Cymbal": "1001100110011001" } },
+        { name: 'Smooth Jazz', category: 'Jazz & Blues', patterns: { "Kick": "1000001010000000", "Rim": "0000100000001000", "Hi-Hat": "1010101010101010" } },
+        { name: 'Dixieland', category: 'Jazz & Blues', patterns: { "Kick": "1000100010001000", "Snare": "0010001000100010", "Cymbal": "1000000010000000" } },
+        { name: 'March', category: 'Jazz & Blues', patterns: { "Kick": "1000100010001000", "Snare": "1010111010101110", "Cymbal": "1000000000000000" } },
+        { name: 'Second Line', category: 'Jazz & Blues', patterns: { "Kick": "1000100000100000", "Snare": "0010010100100100", "Hi-Hat": "1010101010101010" } },
+        { name: 'Funk-Jazz Fusion', category: 'Jazz & Blues', patterns: { "Kick": "1000001000001000", "Snare": "0000100100101000", "Hi-Hat": "1111111111111111" } },
+        { name: 'Bossa-Jazz', category: 'Jazz & Blues', patterns: { "Kick": "1000000010000000", "Rim": "1001001000100100", "Hi-Hat": "1001100110011001" } }
+      ];
+
+      // Convert String logic to arrays for backward compatibility with the sequencer
+      const PRESETS = RAW_PRESETS.map(preset => {
+        const parsedPatterns = {};
+        for(let drum in preset.patterns) {
+            parsedPatterns[drum] = preset.patterns[drum].split('').map(Number);
+        }
+        return { ...preset, patterns: parsedPatterns };
+      });
+
+      function getCompositePattern(drum, step) {
+        if (tracks[drum].pattern[step] > 0) return true;
+        for (let presetIdx of activePresets) {
+          if (PRESETS[presetIdx].patterns[drum] && PRESETS[presetIdx].patterns[drum][step] > 0) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      // --- IMPROVED SCHEDULING SYSTEM (MPC SWING FIX) ---
+      let nextNoteTime = 0.0;
+      const lookahead = 25.0; // ms
+      const scheduleAheadTime = 0.1; // s
+      let timerID;
+
+      function nextNote() {
+        const secondsPerBeat = 60.0 / tempo;
+        const stepDuration = 0.25 * secondsPerBeat;
+        
+        const swingAmount = (swing / 100) * stepDuration * 0.5;
+
+        if (currentStep % 2 === 0) {
+            nextNoteTime += stepDuration + swingAmount;
+        } else {
+            nextNoteTime += stepDuration - swingAmount;
+        }
+        
+        currentStep++;
+        if (currentStep === NUM_STEPS) currentStep = 0;
+      }
+
+      function scheduleNote(stepNumber, time) {
+        requestAnimationFrame(() => updatePlayhead(stepNumber));
+
+        DRUM_NAMES.forEach(drum => {
+          const track = tracks[drum];
+          if (!track.muted && getCompositePattern(drum, stepNumber)) {
+            triggerDrum(drum, time, track.vol, track.pitch);
+
+            if (isRecording) {
+              if (recordStartTime === null) recordStartTime = time;
+              const noteTime = time - recordStartTime;
+              const note = MIDI_MAP[drum];
+              const vel = Math.min(127, Math.max(1, Math.round(track.vol * 127)));
+              
+              recordedNotes.push({ type: 'on', time: noteTime, note, vel });
+              recordedNotes.push({ type: 'off', time: noteTime + 0.1, note, vel: 0 });
+            }
+          }
+        });
+      }
+
+      function scheduler() {
+        while (nextNoteTime < ctx.currentTime + scheduleAheadTime) {
+          scheduleNote(currentStep, nextNoteTime);
+          nextNote();
+        }
+        timerID = setTimeout(scheduler, lookahead);
+      }
+
+      // --- SYNTHESIS ENGINE ---
+      function makeDriveCurve(amount) {
+        const k = amount * 100, n = 44100, curve = new Float32Array(n), deg = Math.PI / 180;
+        for (let i = 0; i < n; ++i) {
+          const x = i * 2 / n - 1;
+          curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+        }
+        return curve;
+      }
+
+      function playOsc(f, type, d, v, time, pitchDrop = false) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        
+        o.frequency.setValueAtTime(f, time);
+        if (pitchDrop) {
+            o.frequency.exponentialRampToValueAtTime(f * 0.1, time + d * 0.5);
+        }
+
+        g.gain.setValueAtTime(v, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + d);
+        
+        o.connect(g).connect(driveNode);
+        o.start(time);
+        o.stop(time + d);
+      }
+
+      function playNoise(dur, v, filterType, freq, time) {
+        const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const n = ctx.createBufferSource();
+        n.buffer = b;
+
+        const f = ctx.createBiquadFilter();
+        f.type = filterType;
+        f.frequency.setValueAtTime(freq, time);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(v, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        n.connect(f).connect(g).connect(driveNode);
+        n.start(time);
+        n.stop(time + dur);
+      }
+
+      function triggerDrum(drum, time, volMultiplier, pitchMultiplier) {
+        const vol = volMultiplier;
+        const pitch = pitchMultiplier;
+        if (vol < 0.01) return;
+
+        switch (drum) {
+          case "Kick": playOsc(150 * pitch, 'sine', 0.5, vol, time, true); break;
+          case "Snare": 
+            playNoise(0.2, vol * 0.8, 'highpass', 1000 * pitch, time); 
+            playOsc(200 * pitch, 'triangle', 0.1, vol * 0.5, time, true);
+            break;
+          case "Hi-Hat": playNoise(0.05, vol, 'highpass', 5000 * pitch, time); break;
+          case "Tom Low": playOsc(100 * pitch, 'sine', 0.3, vol, time, true); break;
+          case "Tom Mid": playOsc(150 * pitch, 'sine', 0.3, vol, time, true); break;
+          case "Tom High": playOsc(200 * pitch, 'sine', 0.3, vol, time, true); break;
+          case "Clap": 
+            playNoise(0.15, vol, 'bandpass', 2000 * pitch, time); 
+            playNoise(0.15, vol, 'bandpass', 2000 * pitch, time + 0.01); 
+            playNoise(0.15, vol, 'bandpass', 2000 * pitch, time + 0.02); 
+            break;
+          case "Rim": playOsc(1500 * pitch, 'square', 0.03, vol, time); break;
+          case "Cymbal": playNoise(0.6, vol * 0.8, 'highpass', 6000 * pitch, time); break;
+        }
+      }
+
+      // --- UI CONTROLS & EVENTS ---
+      const tempoSlider = document.getElementById('tempoSlider');
+      const swingSlider = document.getElementById('swingSlider');
+      const driveSlider = document.getElementById('driveSlider');
+      const masterSlider = document.getElementById('masterSlider');
+      const statusDisplay = document.getElementById('statusDisplay');
+      
+      tempoSlider.addEventListener('input', (e) => {
+        tempo = parseInt(e.target.value);
+        document.getElementById('tempoValue').textContent = tempo;
+      });
+      
+      swingSlider.addEventListener('input', (e) => {
+        swing = parseInt(e.target.value);
+        document.getElementById('swingValue').textContent = swing + '%';
+      });
+      
+      driveSlider.addEventListener('input', (e) => {
+        driveAmount = parseFloat(e.target.value);
+        if(ctx) driveNode.curve = makeDriveCurve(driveAmount);
+        document.getElementById('driveValue').textContent = driveAmount.toFixed(2);
+      });
+
+      masterSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if(ctx) masterGain.gain.value = val;
+        document.getElementById('masterValue').textContent = Math.round(val * 100) + '%';
+      });
+
+      document.getElementById('playBtn').addEventListener('click', () => {
+        initAudio();
+        if (!isPlaying) {
+          ctx.resume();
+          isPlaying = true;
+          currentStep = 0;
+          nextNoteTime = ctx.currentTime + 0.05;
+          scheduler();
+          if (isRecording) {
+            statusDisplay.textContent = "RECORDING";
+            statusDisplay.className = "text-[#D9281C] animate-pulse";
+          } else {
+            statusDisplay.textContent = "PLAYING";
+            statusDisplay.className = "text-[#174382]"; // Blue
+          }
+        }
+      });
+
+      document.getElementById('stopBtn').addEventListener('click', () => {
+        isPlaying = false;
+        clearTimeout(timerID);
+        statusDisplay.textContent = isRecording ? "RECORDING PAUSED" : "STOPPED";
+        statusDisplay.className = "text-[#D9281C]"; // Red
+        updatePlayhead(-1);
+      });
+
+      // --- MIDI RECORD AND EXPORT LOGIC ---
+      document.getElementById('recordBtn').addEventListener('click', () => {
+        isRecording = !isRecording;
+        const recBtn = document.getElementById('recordBtn');
+        const recIcon = document.getElementById('recordIcon');
+        const exportBtn = document.getElementById('exportBtn');
+        
+        if (isRecording) {
+            recordedNotes = [];
+            recordStartTime = null;
+            recIcon.classList.add('animate-pulse');
+            recBtn.classList.replace('bg-black', 'bg-[#D9281C]');
+            recIcon.classList.replace('text-[#D9281C]', 'text-white');
+            exportBtn.classList.add('hidden');
+            
+            if (!isPlaying) document.getElementById('playBtn').click();
+            
+            statusDisplay.textContent = "RECORDING";
+            statusDisplay.className = "text-[#D9281C] animate-pulse";
+        } else {
+            recIcon.classList.remove('animate-pulse');
+            recBtn.classList.replace('bg-[#D9281C]', 'bg-black');
+            recIcon.classList.replace('text-white', 'text-[#D9281C]');
+            
+            if (recordedNotes.length > 0) {
+                exportBtn.classList.remove('hidden');
+                statusDisplay.textContent = "MIDI READY";
+                statusDisplay.className = "text-[#F2CB05]";
+            } else {
+                statusDisplay.textContent = isPlaying ? "PLAYING" : "STOPPED";
+                statusDisplay.className = isPlaying ? "text-[#174382]" : "text-[#D9281C]";
+            }
+        }
+      });
+
+      document.getElementById('exportBtn').addEventListener('click', () => {
+          if (recordedNotes.length === 0) return;
+          
+          recordedNotes.sort((a, b) => a.time - b.time);
+
+          const PPQN = 96;
+          const exportTempo = tempo;
+          let midiEvents = [];
+          let lastTicks = 0;
+
+          function writeVLQ(val) {
+              if (val === 0) return [0x00];
+              let buffer = [];
+              buffer.push(val & 0x7F);
+              while (val >>= 7) buffer.unshift((val & 0x7F) | 0x80);
+              return buffer;
+          }
+
+          for (let ev of recordedNotes) {
+              let ticks = Math.round(ev.time * (exportTempo / 60) * PPQN);
+              let delta = ticks - lastTicks;
+              lastTicks = ticks;
+              
+              midiEvents.push(...writeVLQ(delta));
+              if (ev.type === 'on') {
+                  midiEvents.push(0x99, ev.note, ev.vel);
+              } else {
+                  midiEvents.push(0x89, ev.note, 0);
+              }
+          }
+
+          midiEvents.push(0x00, 0xFF, 0x2F, 0x00); // End of track
+
+          // Construct Format 0 MIDI file
+          const header = [
+              0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06,
+              0x00, 0x00, 0x00, 0x01, (PPQN >> 8) & 0xFF, PPQN & 0xFF
+          ];
+
+          // Embed current tempo
+          const tempoMicroseconds = Math.round(60000000 / exportTempo);
+          const tempoEvent = [
+              0x00, 0xFF, 0x51, 0x03,
+              (tempoMicroseconds >> 16) & 0xFF, (tempoMicroseconds >> 8) & 0xFF, tempoMicroseconds & 0xFF
+          ];
+          
+          midiEvents = [...tempoEvent, ...midiEvents];
+          const trackLen = midiEvents.length;
+          const trackHeader = [
+              0x4D, 0x54, 0x72, 0x6B,
+              (trackLen >> 24) & 0xFF, (trackLen >> 16) & 0xFF, (trackLen >> 8) & 0xFF, trackLen & 0xFF
+          ];
+
+          // Download File
+          const fileBytes = new Uint8Array([...header, ...trackHeader, ...midiEvents]);
+          const blob = new Blob([fileBytes], { type: 'audio/midi' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `trommelmaschine_${exportTempo}bpm.mid`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+      });
+
+      // --- BUILD SEQUENCER UI ---
+      const sequencerContainer = document.getElementById('sequencer');
+      const stepButtons = []; 
+
+      DRUM_NAMES.forEach((drum, trackIdx) => {
+        const trackRow = document.createElement('div');
+        trackRow.className = "flex items-center gap-2 w-max";
+        
+        // Track Controls (Left Panel)
+        const trackControls = document.createElement('div');
+        trackControls.className = "flex items-center bg-white p-2 border-4 border-black brutal-shadow-sm w-56 flex-shrink-0 mb-1";
+        
+        // Mute Button
+        const muteBtn = document.createElement('button');
+        muteBtn.className = "w-8 h-8 flex items-center justify-center text-sm font-bold border-2 border-black transition-colors mr-3";
+        muteBtn.innerHTML = "M";
+        muteBtn.addEventListener('click', () => {
+          tracks[drum].muted = !tracks[drum].muted;
+          if (tracks[drum].muted) {
+            muteBtn.classList.add('bg-[#F2CB05]');
+          } else {
+            muteBtn.classList.remove('bg-[#F2CB05]');
+          }
+        });
+
+        const drumLabel = document.createElement('div');
+        drumLabel.className = "w-20 font-bold text-sm text-black truncate tracking-widest";
+        drumLabel.textContent = drum;
+
+        // Micro faders
+        const paramControls = document.createElement('div');
+        paramControls.className = "flex flex-col gap-2 w-20";
+        
+        const volInput = document.createElement('input');
+        volInput.type = "range"; volInput.min = "0"; volInput.max = "1"; volInput.step = "0.01"; volInput.value = tracks[drum].vol;
+        volInput.title = "Volume";
+        volInput.addEventListener('input', e => tracks[drum].vol = parseFloat(e.target.value));
+
+        const pitchInput = document.createElement('input');
+        pitchInput.type = "range"; pitchInput.min = "0.5"; pitchInput.max = "2"; pitchInput.step = "0.01"; pitchInput.value = tracks[drum].pitch;
+        pitchInput.title = "Pitch";
+        pitchInput.addEventListener('input', e => tracks[drum].pitch = parseFloat(e.target.value));
+
+        paramControls.appendChild(volInput);
+        paramControls.appendChild(pitchInput);
+
+        trackControls.appendChild(muteBtn);
+        trackControls.appendChild(drumLabel);
+        trackControls.appendChild(paramControls);
+        trackRow.appendChild(trackControls);
+
+        // 16 Steps
+        const trackSteps = [];
+        const stepContainer = document.createElement('div');
+        stepContainer.className = "flex gap-1 mb-1";
+
+        for (let i = 0; i < NUM_STEPS; i++) {
+          const btn = document.createElement('button');
+          const isBeat = i % 4 === 0;
+          btn.className = `step-btn w-10 h-10 ${isBeat ? 'beat-marker' : ''}`;
+          
+          btn.addEventListener('click', () => {
+            initAudio();
+            const isActive = tracks[drum].pattern[i] > 0;
+            tracks[drum].pattern[i] = isActive ? 0 : 1;
+            updateGridUI();
+          });
+          
+          stepContainer.appendChild(btn);
+          trackSteps.push(btn);
+        }
+        
+        stepButtons.push(trackSteps);
+        trackRow.appendChild(stepContainer);
+        sequencerContainer.appendChild(trackRow);
+      });
+
+      // --- UI UPDATES ---
+      let lastStep = -1;
+      function updatePlayhead(step) {
+        if (lastStep >= 0) {
+          stepButtons.forEach(row => row[lastStep].classList.remove('current-step'));
+        }
+        if (step >= 0) {
+          stepButtons.forEach(row => row[step].classList.add('current-step'));
+        }
+        lastStep = step;
+      }
+
+      function updateGridUI() {
+        DRUM_NAMES.forEach((drum, trackIdx) => {
+          for (let i = 0; i < NUM_STEPS; i++) {
+            const isManual = tracks[drum].pattern[i] > 0;
+            let isPreset = false;
+            for (let presetIdx of activePresets) {
+              if (PRESETS[presetIdx].patterns[drum] && PRESETS[presetIdx].patterns[drum][i] > 0) {
+                isPreset = true; break;
+              }
+            }
+
+            const btn = stepButtons[trackIdx][i];
+            btn.classList.remove('active', 'preset-active');
+
+            if (isManual) {
+              btn.classList.add('active'); // Red for manual edits
+            } else if (isPreset) {
+              btn.classList.add('preset-active'); // Blue for presets
+            }
+          }
+        });
+      }
+
+      // --- BUILD CATEGORIZED PRESET UI ---
+      const categoriesContainer = document.getElementById('preset-categories-container');
+      
+      // Theme mapping for categories to keep the Bauhaus look diverse
+      const categoryThemes = {
+        "Electronic & Dance": "bg-[#174382] text-white border-black",
+        "Urban & Bass": "bg-[#D9281C] text-white border-black",
+        "Funk, Soul & Disco": "bg-[#F2CB05] text-black border-black",
+        "Latin & World": "bg-black text-white border-black",
+        "Rock & Pop": "bg-white text-black border-black",
+        "Jazz & Blues": "bg-[#EAE6DF] text-black border-black"
+      };
+
+      const categoryBlocks = {};
+
+      PRESETS.forEach((preset, idx) => {
+        // Create category block if it doesn't exist
+        if (!categoryBlocks[preset.category]) {
+          const block = document.createElement('div');
+          block.className = "border-4 border-black bg-white brutal-shadow flex flex-col h-full";
+          
+          const header = document.createElement('div');
+          const themeClass = categoryThemes[preset.category] || "bg-black text-white";
+          header.className = `p-3 font-bold text-lg tracking-widest border-b-4 ${themeClass}`;
+          header.textContent = preset.category;
+          
+          const btnGrid = document.createElement('div');
+          btnGrid.className = "p-4 flex flex-wrap gap-3 bg-[var(--bg-cream)] flex-grow content-start";
+          
+          block.appendChild(header);
+          block.appendChild(btnGrid);
+          categoriesContainer.appendChild(block);
+          
+          categoryBlocks[preset.category] = btnGrid;
+        }
+
+        // Add the preset button
+        const btn = document.createElement('button');
+        btn.className = "preset-btn text-xs py-2 px-3 brutal-shadow-sm active:translate-y-1 active:shadow-none transition-all";
+        btn.textContent = preset.name;
+        btn.dataset.presetIdx = idx;
+        
+        btn.addEventListener('click', () => {
+          if (activePresets.has(idx)) {
+            activePresets.delete(idx);
+            btn.classList.remove('active');
+          } else {
+            activePresets.add(idx);
+            btn.classList.add('active');
+          }
+          updateGridUI();
+        });
+        
+        categoryBlocks[preset.category].appendChild(btn);
+      });
+
+      // Clear All Button Logic
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        activePresets.clear();
+        DRUM_NAMES.forEach(drum => tracks[drum].pattern.fill(0));
+        updateGridUI();
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.classList.remove('active');
+        });
+      });
+
+      // Turn on first preset by default
+      activePresets.add(0); // House Basic
+      document.querySelector(`.preset-btn[data-preset-idx="0"]`).classList.add('active');
+      updateGridUI();
+    });
+  </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
