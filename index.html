@@ -1,26 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
-
-  <head>
-    <meta charset="UTF-8">
-    <title>Trommel Maschine</title>
-    
-
-  </head>
-    
-  <body>
-  <!DOCTYPE html>
-<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trommelmaschine Pro</title>
+  <title>Trommel Maschine</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
-  
+
   <style>
     /* Bauhaus Palette & Styling */
     :root {
@@ -40,7 +29,7 @@
       background-image: radial-gradient(#d1ccc0 1px, transparent 1px);
       background-size: 20px 20px;
     }
-    
+
     .hardware-panel {
       background: var(--bauhaus-white);
       border: 6px solid var(--bauhaus-black);
@@ -72,6 +61,30 @@
     }
     input[type=range]:focus { outline: none; }
 
+    /* Brutalist dropdowns (sound + fill selectors) */
+    .brutal-select {
+      -webkit-appearance: none;
+      appearance: none;
+      background-color: var(--bauhaus-white);
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--bauhaus-black) 50%),
+        linear-gradient(135deg, var(--bauhaus-black) 50%, transparent 50%);
+      background-position: calc(100% - 10px) 50%, calc(100% - 5px) 50%;
+      background-size: 5px 5px;
+      background-repeat: no-repeat;
+      border: 2px solid var(--bauhaus-black);
+      border-radius: 0;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 18px 2px 4px;
+      cursor: pointer;
+    }
+    .brutal-select:hover { background-color: var(--bauhaus-yellow); }
+    .brutal-select:focus { outline: 3px solid var(--bauhaus-blue); outline-offset: 0; }
+
     /* Sequencer Buttons */
     .step-btn {
       background-color: var(--bauhaus-white);
@@ -95,8 +108,8 @@
     }
 
     /* Beat Markers (every 4th step) */
-    .beat-marker { 
-      background-color: #d8d3c8; 
+    .beat-marker {
+      background-color: #d8d3c8;
     }
     .beat-marker.active { background-color: var(--bauhaus-red); }
     .beat-marker.preset-active { background-color: var(--bauhaus-blue); }
@@ -116,6 +129,13 @@
       color: var(--bauhaus-white);
     }
 
+    /* Fill trigger states */
+    .fill-btn { background-color: var(--bauhaus-black); color: var(--bauhaus-yellow); }
+    .fill-btn:hover { background-color: #2a2a2a; }
+    .fill-btn.armed { background-color: var(--bauhaus-yellow); color: var(--bauhaus-black); animation: fillblink 0.5s steps(1, end) infinite; }
+    @keyframes fillblink { 50% { background-color: var(--bauhaus-white); } }
+    .fill-btn.playing { background-color: var(--bauhaus-red); color: var(--bauhaus-white); }
+
     .brutal-shadow {
       box-shadow: 6px 6px 0px var(--bauhaus-black);
     }
@@ -127,12 +147,12 @@
 <body class="min-h-screen flex items-center justify-center p-4">
 
   <div class="hardware-panel p-6 w-full max-w-7xl">
-    
+
     <!-- Header & Global Controls -->
-    <div class="flex flex-col md:flex-row justify-between items-end mb-8 pb-6 border-b-6 border-black border-b-[6px]">
-      
+    <div class="flex flex-col xl:flex-row justify-between items-start xl:items-end mb-8 pb-6 border-b-6 border-black border-b-[6px] gap-6">
+
       <!-- Logo Section -->
-      <div class="flex items-center gap-4 mb-6 md:mb-0">
+      <div class="flex items-center gap-4">
         <!-- Bauhaus Geometry Logo -->
         <div class="flex flex-col gap-1">
           <div class="w-8 h-8 bg-[#D9281C] border-4 border-black"></div>
@@ -144,34 +164,65 @@
             TROMMEL<br>MASCHINE
           </h1>
           <div class="font-bold text-sm bg-black text-white px-3 py-1 inline-block border-2 border-black tracking-widest">
-            STATUS: <span id="statusDisplay" class="text-[#F2CB05]">READY</span>
+            STATUS: <span id="statusDisplay" style="color:#F2CB05">READY</span>
           </div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-6">
+      <div class="flex flex-wrap items-center xl:justify-end gap-6">
         <!-- Transport -->
         <div class="flex gap-3">
           <!-- Play: Blue Circle -->
-          <button id="playBtn" class="bg-[#174382] hover:bg-[#0c2850] text-white w-16 h-16 rounded-full flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all">
+          <button id="playBtn" class="bg-[#174382] hover:bg-[#0c2850] text-white w-16 h-16 rounded-full flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all" title="Play">
             <i class="fas fa-play text-xl"></i>
           </button>
           <!-- Stop: Red Square -->
-          <button id="stopBtn" class="bg-[#D9281C] hover:bg-[#a51c14] text-white w-16 h-16 rounded-none flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all">
+          <button id="stopBtn" class="bg-[#D9281C] hover:bg-[#a51c14] text-white w-16 h-16 rounded-none flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all" title="Stop">
             <i class="fas fa-stop text-xl"></i>
           </button>
-          
+
           <!-- Divider -->
           <div class="w-2 h-16 bg-black mx-1 hidden md:block"></div>
 
           <!-- Record: Black Circle -->
-          <button id="recordBtn" class="bg-black hover:bg-gray-800 text-white w-16 h-16 rounded-full flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all" title="Record MIDI">
+          <button id="recordBtn" class="bg-black hover:bg-gray-800 text-white w-16 h-16 rounded-full flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all" title="Record 24-bit WAV + MIDI (starts on the next bar)">
             <i id="recordIcon" class="fas fa-circle text-[#D9281C] text-xl transition-colors"></i>
           </button>
-          <!-- Export: Yellow Square (Hidden by default) -->
-          <button id="exportBtn" class="bg-[#F2CB05] hover:bg-[#d4b200] text-black w-16 h-16 rounded-none flex items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all hidden" title="Export MIDI">
-            <i class="fas fa-file-export text-xl"></i>
+          <!-- Exports (hidden until a take exists) -->
+          <button id="exportWavBtn" class="bg-[#F2CB05] hover:bg-[#d4b200] text-black w-16 h-16 rounded-none flex flex-col items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all hidden" title="Download 24-bit WAV">
+            <i class="fas fa-file-audio text-lg"></i>
+            <span class="text-[10px] font-bold leading-none mt-1">WAV 24</span>
           </button>
+          <button id="exportMidiBtn" class="bg-white hover:bg-[#F2CB05] text-black w-16 h-16 rounded-none flex flex-col items-center justify-center border-4 border-black brutal-shadow active:translate-y-1 active:shadow-none transition-all hidden" title="Download MIDI">
+            <i class="fas fa-file-export text-lg"></i>
+            <span class="text-[10px] font-bold leading-none mt-1">MIDI</span>
+          </button>
+        </div>
+
+        <!-- Fill Unit -->
+        <div class="flex items-center gap-3 bg-white p-3 border-4 border-black brutal-shadow">
+          <button id="fillBtn" class="fill-btn w-16 h-16 border-4 border-black font-black text-lg tracking-widest active:translate-y-1 transition-all" title="Trigger drum fill (key: F)">
+            FILL
+          </button>
+          <div class="flex flex-col gap-2 text-[10px] font-bold tracking-widest">
+            <label class="flex items-center justify-between gap-2">STYLE
+              <select id="fillStyle" class="brutal-select w-28">
+                <option value="auto">Auto (Random)</option>
+                <option value="toms">Tom Roll</option>
+                <option value="snare">Snare Roll</option>
+                <option value="build">Build-Up</option>
+                <option value="break">Breakdown</option>
+                <option value="flams">Flams</option>
+              </select>
+            </label>
+            <label class="flex items-center justify-between gap-2">LENGTH
+              <select id="fillLength" class="brutal-select w-28">
+                <option value="4">1 Beat</option>
+                <option value="8" selected>½ Bar</option>
+                <option value="16">1 Bar</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <!-- Master Knobs (Sliders) -->
@@ -226,46 +277,125 @@
   </div>
 
   <script>
+    // --- 24-BIT WAV CAPTURE (AudioWorklet, runs on the audio thread) ---
+    // Captures the master bus sample-accurately between a start and stop time.
+    const RECORDER_WORKLET_SRC = `
+      class WavRecorderProcessor extends AudioWorkletProcessor {
+        constructor() {
+          super();
+          this.size = 16384;
+          this.active = false;
+          this.startFrame = 0;
+          this.stopFrame = Infinity;
+          this.reset();
+          this.port.onmessage = (e) => {
+            const m = e.data;
+            if (m.cmd === 'start') {
+              this.reset();
+              this.active = true;
+              this.startFrame = Math.round(m.time * sampleRate);
+              this.stopFrame = Infinity;
+            } else if (m.cmd === 'stop') {
+              this.stopFrame = Math.max(this.startFrame, Math.round(m.time * sampleRate));
+              if (!this.active) this.port.postMessage({ type: 'done' });
+            } else if (m.cmd === 'cancel') {
+              this.active = false;
+              this.reset();
+            }
+          };
+        }
+        reset() {
+          this.l = new Float32Array(this.size);
+          this.r = new Float32Array(this.size);
+          this.pos = 0;
+        }
+        flush() {
+          if (this.pos > 0) {
+            const l = this.l.slice(0, this.pos), r = this.r.slice(0, this.pos);
+            this.port.postMessage({ type: 'chunk', l, r }, [l.buffer, r.buffer]);
+          }
+          this.reset();
+        }
+        process(inputs) {
+          if (!this.active) return true;
+          const input = inputs[0] || [];
+          const L = input[0], R = input[1] || input[0];
+          const n = L ? L.length : 128;
+          for (let i = 0; i < n; i++) {
+            const f = currentFrame + i;
+            if (f < this.startFrame) continue;
+            if (f >= this.stopFrame) {
+              this.flush();
+              this.active = false;
+              this.port.postMessage({ type: 'done' });
+              return true;
+            }
+            this.l[this.pos] = L ? L[i] : 0;
+            this.r[this.pos] = R ? R[i] : 0;
+            this.pos++;
+            if (this.pos === this.size) this.flush();
+          }
+          return true;
+        }
+      }
+      registerProcessor('wav-recorder', WavRecorderProcessor);
+    `;
+
     document.addEventListener('DOMContentLoaded', () => {
       // --- AUDIO CONTEXT & NODES ---
       let ctx;
       let masterGain;
       let driveNode;
-      
+      let noiseBuffer;
+
       const initAudio = () => {
         if (ctx) return;
-        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        // 48 kHz is the studio standard; fall back to the device default if refused.
+        try { ctx = new AC({ sampleRate: 48000, latencyHint: 'interactive' }); }
+        catch (e) { ctx = new AC(); }
         masterGain = ctx.createGain();
         driveNode = ctx.createWaveShaper();
-        
-        masterGain.gain.value = 0.8;
-        driveNode.curve = makeDriveCurve(0.0);
+
+        masterGain.gain.value = parseFloat(document.getElementById('masterSlider').value);
+        driveNode.curve = makeDriveCurve(driveAmount);
         driveNode.oversample = '4x';
-        
+
         driveNode.connect(masterGain);
         masterGain.connect(ctx.destination);
+
+        // Shared 3 s white-noise buffer (voices read random slices of it)
+        noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+        const nd = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
       };
 
       // --- STATE & CONFIG ---
-      const DRUM_NAMES = ["Kick", "Snare", "Hi-Hat", "Tom Low", "Tom Mid", "Tom High", "Clap", "Rim", "Cymbal"];
+      // Lanes. Presets refer to lanes by these names; each lane can load any sound.
+      const DRUM_NAMES = ["Kick", "Snare", "Hi-Hat", "Open Hat", "Tom Low", "Tom Mid", "Tom High", "Clap", "Rim", "Cymbal", "Perc 1", "Perc 2"];
+      const DEFAULT_SOUNDS = {
+        "Kick": "kick_classic", "Snare": "snare_classic", "Hi-Hat": "hat_classic", "Open Hat": "hat_open",
+        "Tom Low": "tom_low", "Tom Mid": "tom_mid", "Tom High": "tom_high", "Clap": "clap_classic",
+        "Rim": "rim_classic", "Cymbal": "crash_classic", "Perc 1": "cowbell", "Perc 2": "conga_hi"
+      };
       const NUM_STEPS = 16;
-      
+
       let isPlaying = false;
       let tempo = 120;
       let swing = 0;
       let driveAmount = 0.0;
       let currentStep = 0;
-      
+      let playId = 0; // invalidates pending UI callbacks after stop
+
       const activePresets = new Set();
-      
-      // --- MIDI RECORDING STATE ---
-      const MIDI_MAP = {
-        "Kick": 36, "Snare": 38, "Hi-Hat": 42, "Tom Low": 41, 
-        "Tom Mid": 45, "Tom High": 48, "Clap": 39, "Rim": 37, "Cymbal": 49
-      };
+
+      // --- RECORDING STATE (MIDI + 24-bit WAV) ---
       let isRecording = false;
       let recordStartTime = null;
+      let recordStartBpm = 120;
+      let recordBpmMin = 120, recordBpmMax = 120;
       let recordedNotes = [];
+      let lastTake = null;
 
       // Track State
       const tracks = {};
@@ -274,6 +404,7 @@
           vol: 0.8,
           pitch: 1.0,
           muted: false,
+          sound: DEFAULT_SOUNDS[drum],
           pattern: Array(NUM_STEPS).fill(0)
         };
       });
@@ -388,57 +519,6 @@
         return false;
       }
 
-      // --- IMPROVED SCHEDULING SYSTEM (MPC SWING FIX) ---
-      let nextNoteTime = 0.0;
-      const lookahead = 25.0; // ms
-      const scheduleAheadTime = 0.1; // s
-      let timerID;
-
-      function nextNote() {
-        const secondsPerBeat = 60.0 / tempo;
-        const stepDuration = 0.25 * secondsPerBeat;
-        
-        const swingAmount = (swing / 100) * stepDuration * 0.5;
-
-        if (currentStep % 2 === 0) {
-            nextNoteTime += stepDuration + swingAmount;
-        } else {
-            nextNoteTime += stepDuration - swingAmount;
-        }
-        
-        currentStep++;
-        if (currentStep === NUM_STEPS) currentStep = 0;
-      }
-
-      function scheduleNote(stepNumber, time) {
-        requestAnimationFrame(() => updatePlayhead(stepNumber));
-
-        DRUM_NAMES.forEach(drum => {
-          const track = tracks[drum];
-          if (!track.muted && getCompositePattern(drum, stepNumber)) {
-            triggerDrum(drum, time, track.vol, track.pitch);
-
-            if (isRecording) {
-              if (recordStartTime === null) recordStartTime = time;
-              const noteTime = time - recordStartTime;
-              const note = MIDI_MAP[drum];
-              const vel = Math.min(127, Math.max(1, Math.round(track.vol * 127)));
-              
-              recordedNotes.push({ type: 'on', time: noteTime, note, vel });
-              recordedNotes.push({ type: 'off', time: noteTime + 0.1, note, vel: 0 });
-            }
-          }
-        });
-      }
-
-      function scheduler() {
-        while (nextNoteTime < ctx.currentTime + scheduleAheadTime) {
-          scheduleNote(currentStep, nextNoteTime);
-          nextNote();
-        }
-        timerID = setTimeout(scheduler, lookahead);
-      }
-
       // --- SYNTHESIS ENGINE ---
       function makeDriveCurve(amount) {
         const k = amount * 100, n = 44100, curve = new Float32Array(n), deg = Math.PI / 180;
@@ -449,166 +529,512 @@
         return curve;
       }
 
-      function playOsc(f, type, d, v, time, pitchDrop = false) {
+      const nyq = (f) => Math.min(f, ctx.sampleRate * 0.45);
+
+      function envelope(param, time, vol, attack, dur) {
+        param.setValueAtTime(0.0001, time);
+        param.linearRampToValueAtTime(vol, time + attack);
+        param.exponentialRampToValueAtTime(0.0001, time + attack + dur);
+      }
+
+      // Oscillator voice with optional exponential pitch sweep
+      function tone(time, { freq, type = 'sine', dur, vol, end = null, sweep = null, attack = 0.001 }) {
         const o = ctx.createOscillator();
         const g = ctx.createGain();
         o.type = type;
-        
-        o.frequency.setValueAtTime(f, time);
-        if (pitchDrop) {
-            o.frequency.exponentialRampToValueAtTime(f * 0.1, time + d * 0.5);
-        }
-
-        g.gain.setValueAtTime(v, time);
-        g.gain.exponentialRampToValueAtTime(0.001, time + d);
-        
+        o.frequency.setValueAtTime(nyq(freq), time);
+        if (end) o.frequency.exponentialRampToValueAtTime(nyq(end), time + (sweep ?? dur * 0.5));
+        envelope(g.gain, time, vol, attack, dur);
         o.connect(g).connect(driveNode);
         o.start(time);
-        o.stop(time + d);
+        o.stop(time + attack + dur + 0.05);
       }
 
-      function playNoise(dur, v, filterType, freq, time) {
-        const b = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
-        const d = b.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        const n = ctx.createBufferSource();
-        n.buffer = b;
-
+      // Filtered noise voice
+      function noise(time, { dur, vol, type = 'highpass', freq = 1000, Q = 1, attack = 0.001 }) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer;
         const f = ctx.createBiquadFilter();
-        f.type = filterType;
-        f.frequency.setValueAtTime(freq, time);
-
+        f.type = type;
+        f.frequency.setValueAtTime(nyq(freq), time);
+        f.Q.value = Q;
         const g = ctx.createGain();
-        g.gain.setValueAtTime(v, time);
-        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
-
-        n.connect(f).connect(g).connect(driveNode);
-        n.start(time);
-        n.stop(time + dur);
+        envelope(g.gain, time, vol, attack, dur);
+        src.connect(f).connect(g).connect(driveNode);
+        const len = attack + dur + 0.05;
+        src.start(time, Math.random() * Math.max(0, noiseBuffer.duration - len - 0.01), len);
       }
 
-      function triggerDrum(drum, time, volMultiplier, pitchMultiplier) {
-        const vol = volMultiplier;
-        const pitch = pitchMultiplier;
-        if (vol < 0.01) return;
+      // 808-style metallic voice: six detuned square waves through band/high-pass
+      const METAL_RATIOS = [2, 3, 4.16, 5.43, 6.79, 8.21];
+      function metal(time, { dur, vol, base = 40, bp = 10000, hp = 7000, attack = 0.001 }) {
+        const bpf = ctx.createBiquadFilter();
+        bpf.type = 'bandpass'; bpf.frequency.value = nyq(bp); bpf.Q.value = 1;
+        const hpf = ctx.createBiquadFilter();
+        hpf.type = 'highpass'; hpf.frequency.value = nyq(hp);
+        const g = ctx.createGain();
+        envelope(g.gain, time, vol, attack, dur);
+        bpf.connect(hpf).connect(g).connect(driveNode);
+        METAL_RATIOS.forEach(r => {
+          const o = ctx.createOscillator();
+          o.type = 'square';
+          o.frequency.value = nyq(base * r);
+          o.connect(bpf);
+          o.start(time);
+          o.stop(time + attack + dur + 0.05);
+        });
+      }
 
-        switch (drum) {
-          case "Kick": playOsc(150 * pitch, 'sine', 0.5, vol, time, true); break;
-          case "Snare": 
-            playNoise(0.2, vol * 0.8, 'highpass', 1000 * pitch, time); 
-            playOsc(200 * pitch, 'triangle', 0.1, vol * 0.5, time, true);
-            break;
-          case "Hi-Hat": playNoise(0.05, vol, 'highpass', 5000 * pitch, time); break;
-          case "Tom Low": playOsc(100 * pitch, 'sine', 0.3, vol, time, true); break;
-          case "Tom Mid": playOsc(150 * pitch, 'sine', 0.3, vol, time, true); break;
-          case "Tom High": playOsc(200 * pitch, 'sine', 0.3, vol, time, true); break;
-          case "Clap": 
-            playNoise(0.15, vol, 'bandpass', 2000 * pitch, time); 
-            playNoise(0.15, vol, 'bandpass', 2000 * pitch, time + 0.01); 
-            playNoise(0.15, vol, 'bandpass', 2000 * pitch, time + 0.02); 
-            break;
-          case "Rim": playOsc(1500 * pitch, 'square', 0.03, vol, time); break;
-          case "Cymbal": playNoise(0.6, vol * 0.8, 'highpass', 6000 * pitch, time); break;
+      // Pitched partials summed through one filter (cowbell, agogo...)
+      function partials(time, { freqs, type = 'square', dur, vol, filter = 'bandpass', ff = 1000, Q = 1 }) {
+        const f = ctx.createBiquadFilter();
+        f.type = filter; f.frequency.value = nyq(ff); f.Q.value = Q;
+        const g = ctx.createGain();
+        envelope(g.gain, time, vol, 0.001, dur);
+        f.connect(g).connect(driveNode);
+        freqs.forEach(fr => {
+          const o = ctx.createOscillator();
+          o.type = type;
+          o.frequency.value = nyq(fr);
+          o.connect(f);
+          o.start(time);
+          o.stop(time + dur + 0.05);
+        });
+      }
+
+      // --- SOUND LIBRARY ---
+      // play(time, volume, pitchMultiplier). midi = General MIDI drum note used for MIDI export.
+      const SOUND_GROUPS = ['Kicks', 'Snares & Claps', 'Hats & Cymbals', 'Toms', 'Percussion', 'FX'];
+      const SOUNDS = {
+        // KICKS
+        kick_classic:  { name: 'Classic Kick', group: 'Kicks', midi: 36, play: (t, v, p) => tone(t, { freq: 150 * p, end: 15 * p, sweep: 0.25, dur: 0.5, vol: v }) },
+        kick_808:      { name: '808 Boom', group: 'Kicks', midi: 36, play: (t, v, p) => tone(t, { freq: 160 * p, end: 48 * p, sweep: 0.06, dur: 1.1, vol: v }) },
+        kick_909:      { name: '909 Punch', group: 'Kicks', midi: 36, play: (t, v, p) => {
+          tone(t, { freq: 260 * p, end: 55 * p, sweep: 0.07, dur: 0.45, vol: v });
+          noise(t, { dur: 0.012, vol: v * 0.5, type: 'highpass', freq: 3000 });
+        } },
+        kick_acoustic: { name: 'Acoustic Kick', group: 'Kicks', midi: 35, play: (t, v, p) => {
+          tone(t, { freq: 110 * p, end: 52 * p, sweep: 0.05, dur: 0.3, vol: v });
+          noise(t, { dur: 0.04, vol: v * 0.4, type: 'lowpass', freq: 1500 * p });
+        } },
+        kick_sub:      { name: 'Sub Kick', group: 'Kicks', midi: 35, play: (t, v, p) => tone(t, { freq: 70 * p, end: 38 * p, sweep: 0.1, dur: 1.4, vol: v }) },
+        kick_hard:     { name: 'Hard Kick', group: 'Kicks', midi: 36, play: (t, v, p) => {
+          tone(t, { type: 'triangle', freq: 320 * p, end: 48 * p, sweep: 0.04, dur: 0.35, vol: v });
+          tone(t, { freq: 50 * p, dur: 0.4, vol: v * 0.6 });
+          noise(t, { dur: 0.015, vol: v * 0.6, type: 'highpass', freq: 2000 });
+        } },
+
+        // SNARES & CLAPS
+        snare_classic: { name: 'Classic Snare', group: 'Snares & Claps', midi: 38, play: (t, v, p) => {
+          noise(t, { dur: 0.2, vol: v * 0.8, type: 'highpass', freq: 1000 * p });
+          tone(t, { type: 'triangle', freq: 200 * p, end: 20 * p, sweep: 0.05, dur: 0.1, vol: v * 0.5 });
+        } },
+        snare_808:     { name: '808 Snare', group: 'Snares & Claps', midi: 38, play: (t, v, p) => {
+          tone(t, { freq: 238 * p, end: 180 * p, sweep: 0.05, dur: 0.12, vol: v * 0.5 });
+          tone(t, { freq: 476 * p, dur: 0.08, vol: v * 0.3 });
+          noise(t, { dur: 0.18, vol: v * 0.7, type: 'highpass', freq: 1800 * p });
+        } },
+        snare_909:     { name: '909 Snare', group: 'Snares & Claps', midi: 40, play: (t, v, p) => {
+          tone(t, { type: 'triangle', freq: 330 * p, end: 180 * p, sweep: 0.03, dur: 0.1, vol: v * 0.6 });
+          noise(t, { dur: 0.28, vol: v * 0.8, type: 'bandpass', freq: 5000 * p, Q: 0.6 });
+        } },
+        snare_lofi:    { name: 'Lo-Fi Snare', group: 'Snares & Claps', midi: 38, play: (t, v, p) => {
+          tone(t, { freq: 185 * p, end: 150 * p, dur: 0.12, vol: v * 0.5 });
+          noise(t, { dur: 0.16, vol: v * 0.8, type: 'bandpass', freq: 1800 * p, Q: 1.2 });
+        } },
+        snare_brush:   { name: 'Brush', group: 'Snares & Claps', midi: 40, play: (t, v, p) => noise(t, { dur: 0.28, vol: v * 0.45, type: 'bandpass', freq: 3500 * p, Q: 0.8, attack: 0.025 }) },
+        rim_classic:   { name: 'Rim Click', group: 'Snares & Claps', midi: 37, play: (t, v, p) => tone(t, { type: 'square', freq: 1500 * p, dur: 0.03, vol: v }) },
+        rimshot:       { name: 'Rimshot', group: 'Snares & Claps', midi: 37, play: (t, v, p) => {
+          tone(t, { type: 'triangle', freq: 1700 * p, dur: 0.02, vol: v });
+          tone(t, { freq: 450 * p, dur: 0.05, vol: v * 0.6 });
+          noise(t, { dur: 0.03, vol: v * 0.5, type: 'highpass', freq: 2500 * p });
+        } },
+        clap_classic:  { name: 'Classic Clap', group: 'Snares & Claps', midi: 39, play: (t, v, p) => {
+          [0, 0.01, 0.02].forEach(o => noise(t + o, { dur: 0.15, vol: v, type: 'bandpass', freq: 2000 * p }));
+        } },
+        clap_808:      { name: '808 Clap', group: 'Snares & Claps', midi: 39, play: (t, v, p) => {
+          [0, 0.011, 0.023].forEach(o => noise(t + o, { dur: 0.02, vol: v, type: 'bandpass', freq: 1200 * p, Q: 1.5 }));
+          noise(t + 0.031, { dur: 0.22, vol: v * 0.8, type: 'bandpass', freq: 1200 * p, Q: 1.5 });
+        } },
+        snap:          { name: 'Finger Snap', group: 'Snares & Claps', midi: 39, play: (t, v, p) => {
+          noise(t, { dur: 0.05, vol: v, type: 'bandpass', freq: 2800 * p, Q: 3 });
+          tone(t, { freq: 1900 * p, dur: 0.02, vol: v * 0.3 });
+        } },
+
+        // HATS & CYMBALS
+        hat_classic:   { name: 'Classic Hat', group: 'Hats & Cymbals', midi: 42, play: (t, v, p) => noise(t, { dur: 0.05, vol: v, type: 'highpass', freq: 5000 * p }) },
+        hat_808c:      { name: '808 Closed Hat', group: 'Hats & Cymbals', midi: 42, play: (t, v, p) => metal(t, { dur: 0.05, vol: v * 0.7, base: 40 * p }) },
+        hat_open:      { name: 'Open Hat', group: 'Hats & Cymbals', midi: 46, play: (t, v, p) => metal(t, { dur: 0.4, vol: v * 0.6, base: 40 * p }) },
+        hat_pedal:     { name: 'Pedal Hat', group: 'Hats & Cymbals', midi: 44, play: (t, v, p) => metal(t, { dur: 0.025, vol: v * 0.5, base: 40 * p, bp: 9000, attack: 0.005 }) },
+        crash_classic: { name: 'Classic Crash', group: 'Hats & Cymbals', midi: 49, play: (t, v, p) => noise(t, { dur: 0.6, vol: v * 0.8, type: 'highpass', freq: 6000 * p }) },
+        crash:         { name: 'Big Crash', group: 'Hats & Cymbals', midi: 57, play: (t, v, p) => {
+          metal(t, { dur: 1.4, vol: v * 0.45, base: 60 * p, bp: 8000 * p, hp: 5000 * p });
+          noise(t, { dur: 1.2, vol: v * 0.5, type: 'highpass', freq: 5000 * p });
+        } },
+        ride:          { name: 'Ride', group: 'Hats & Cymbals', midi: 51, play: (t, v, p) => {
+          metal(t, { dur: 1.0, vol: v * 0.3, base: 75 * p, bp: 6000 * p, hp: 3000 * p });
+          noise(t, { dur: 0.6, vol: v * 0.2, type: 'bandpass', freq: 9000 * p, Q: 0.5 });
+        } },
+        ride_bell:     { name: 'Ride Bell', group: 'Hats & Cymbals', midi: 53, play: (t, v, p) => {
+          tone(t, { freq: 1180 * p, dur: 0.9, vol: v * 0.35 });
+          tone(t, { freq: 1764 * p, dur: 0.6, vol: v * 0.2 });
+          metal(t, { dur: 0.4, vol: v * 0.2, base: 80 * p, bp: 5000, hp: 2500 });
+        } },
+        china:         { name: 'China', group: 'Hats & Cymbals', midi: 52, play: (t, v, p) => {
+          metal(t, { dur: 1.0, vol: v * 0.5, base: 90 * p, bp: 4000 * p, hp: 2000 * p });
+          noise(t, { dur: 0.9, vol: v * 0.5, type: 'bandpass', freq: 4500 * p, Q: 0.7 });
+        } },
+        splash:        { name: 'Splash', group: 'Hats & Cymbals', midi: 55, play: (t, v, p) => {
+          noise(t, { dur: 0.35, vol: v * 0.8, type: 'highpass', freq: 7000 * p });
+          metal(t, { dur: 0.3, vol: v * 0.3, base: 55 * p });
+        } },
+
+        // TOMS
+        tom_low:       { name: 'Classic Tom Low', group: 'Toms', midi: 41, play: (t, v, p) => tone(t, { freq: 100 * p, end: 10 * p, sweep: 0.15, dur: 0.3, vol: v }) },
+        tom_mid:       { name: 'Classic Tom Mid', group: 'Toms', midi: 45, play: (t, v, p) => tone(t, { freq: 150 * p, end: 15 * p, sweep: 0.15, dur: 0.3, vol: v }) },
+        tom_high:      { name: 'Classic Tom High', group: 'Toms', midi: 48, play: (t, v, p) => tone(t, { freq: 200 * p, end: 20 * p, sweep: 0.15, dur: 0.3, vol: v }) },
+        tom_floor:     { name: 'Floor Tom', group: 'Toms', midi: 43, play: (t, v, p) => {
+          tone(t, { freq: 85 * p, end: 60 * p, sweep: 0.2, dur: 0.5, vol: v });
+          noise(t, { dur: 0.05, vol: v * 0.3, type: 'lowpass', freq: 600 * p });
+        } },
+        tom_808:       { name: '808 Tom', group: 'Toms', midi: 47, play: (t, v, p) => tone(t, { freq: 180 * p, end: 120 * p, sweep: 0.25, dur: 0.5, vol: v }) },
+        tom_syn:       { name: 'Syn Tom', group: 'Toms', midi: 50, play: (t, v, p) => {
+          tone(t, { type: 'triangle', freq: 450 * p, end: 90 * p, sweep: 0.35, dur: 0.45, vol: v });
+          noise(t, { dur: 0.05, vol: v * 0.3, type: 'bandpass', freq: 1500 * p });
+        } },
+
+        // PERCUSSION
+        cowbell:       { name: 'Cowbell', group: 'Percussion', midi: 56, play: (t, v, p) => partials(t, { freqs: [587 * p, 845 * p], dur: 0.3, vol: v * 0.5, ff: 1200 * p, Q: 0.8 }) },
+        agogo:         { name: 'Agogo', group: 'Percussion', midi: 67, play: (t, v, p) => partials(t, { freqs: [900 * p, 1350 * p], type: 'sine', dur: 0.35, vol: v * 0.5, filter: 'highpass', ff: 400 }) },
+        clave:         { name: 'Clave', group: 'Percussion', midi: 75, play: (t, v, p) => tone(t, { freq: 2500 * p, dur: 0.05, vol: v * 0.7 }) },
+        woodblock:     { name: 'Wood Block', group: 'Percussion', midi: 76, play: (t, v, p) => {
+          tone(t, { type: 'triangle', freq: 880 * p, dur: 0.07, vol: v * 0.8 });
+          tone(t, { freq: 1760 * p, dur: 0.03, vol: v * 0.3 });
+        } },
+        shaker:        { name: 'Shaker', group: 'Percussion', midi: 82, play: (t, v, p) => noise(t, { dur: 0.07, vol: v * 0.5, type: 'highpass', freq: 6500 * p, attack: 0.02 }) },
+        maracas:       { name: 'Maracas', group: 'Percussion', midi: 70, play: (t, v, p) => noise(t, { dur: 0.035, vol: v * 0.5, type: 'highpass', freq: 8000 * p, attack: 0.005 }) },
+        tambourine:    { name: 'Tambourine', group: 'Percussion', midi: 54, play: (t, v, p) => {
+          metal(t, { dur: 0.25, vol: v * 0.4, base: 120 * p, bp: 9000, hp: 6000 });
+          noise(t, { dur: 0.2, vol: v * 0.4, type: 'highpass', freq: 7000 * p, attack: 0.005 });
+        } },
+        conga_hi:      { name: 'Conga High', group: 'Percussion', midi: 62, play: (t, v, p) => tone(t, { freq: 330 * p, end: 300 * p, sweep: 0.05, dur: 0.2, vol: v }) },
+        conga_lo:      { name: 'Conga Low', group: 'Percussion', midi: 64, play: (t, v, p) => tone(t, { freq: 220 * p, end: 195 * p, sweep: 0.05, dur: 0.28, vol: v }) },
+        bongo:         { name: 'Bongo', group: 'Percussion', midi: 60, play: (t, v, p) => tone(t, { freq: 480 * p, end: 440 * p, sweep: 0.03, dur: 0.12, vol: v }) },
+        timbale:       { name: 'Timbale', group: 'Percussion', midi: 65, play: (t, v, p) => {
+          tone(t, { type: 'triangle', freq: 520 * p, dur: 0.35, vol: v * 0.7 });
+          noise(t, { dur: 0.08, vol: v * 0.3, type: 'bandpass', freq: 3000 * p });
+        } },
+        triangle:      { name: 'Triangle', group: 'Percussion', midi: 81, play: (t, v, p) => {
+          tone(t, { freq: 2600 * p, dur: 1.2, vol: v * 0.25 });
+          tone(t, { freq: 5200 * p, dur: 0.8, vol: v * 0.12 });
+          tone(t, { freq: 7800 * p, dur: 0.5, vol: v * 0.06 });
+        } },
+
+        // FX
+        zap:           { name: 'Laser Zap', group: 'FX', midi: 27, play: (t, v, p) => tone(t, { type: 'sawtooth', freq: 3000 * p, end: 80 * p, sweep: 0.15, dur: 0.18, vol: v * 0.4 }) },
+        blip:          { name: 'Blip', group: 'FX', midi: 28, play: (t, v, p) => tone(t, { type: 'square', freq: 1320 * p, dur: 0.06, vol: v * 0.3 }) },
+        noise_burst:   { name: 'Noise Burst', group: 'FX', midi: 30, play: (t, v, p) => noise(t, { dur: 0.15, vol: v * 0.6, type: 'lowpass', freq: 8000 * p }) },
+        swell:         { name: 'Reverse Swell', group: 'FX', midi: 57, play: (t, v, p) => noise(t, { dur: 0.08, vol: v * 0.6, type: 'highpass', freq: 4000 * p, attack: 0.35 }) }
+      };
+
+      // Plays one hit on a lane (respects the lane's sound, volume, pitch, mute) and logs it for MIDI.
+      function playHit(lane, time, vel = 1) {
+        const track = tracks[lane];
+        if (!track || track.muted) return;
+        const v = track.vol * vel;
+        if (v < 0.01) return;
+        const sound = SOUNDS[track.sound];
+        sound.play(time, v, track.pitch);
+
+        if (isRecording && recordStartTime !== null && time >= recordStartTime - 0.05) {
+          const noteTime = Math.max(0, time - recordStartTime);
+          const velocity = Math.min(127, Math.max(1, Math.round(v * 127)));
+          recordedNotes.push({ type: 'on', time: noteTime, note: sound.midi, vel: velocity });
+          recordedNotes.push({ type: 'off', time: noteTime + 0.1, note: sound.midi, vel: 0 });
         }
       }
 
-      // --- UI CONTROLS & EVENTS ---
-      const tempoSlider = document.getElementById('tempoSlider');
-      const swingSlider = document.getElementById('swingSlider');
-      const driveSlider = document.getElementById('driveSlider');
-      const masterSlider = document.getElementById('masterSlider');
-      const statusDisplay = document.getElementById('statusDisplay');
-      
-      tempoSlider.addEventListener('input', (e) => {
-        tempo = parseInt(e.target.value);
-        document.getElementById('tempoValue').textContent = tempo;
-      });
-      
-      swingSlider.addEventListener('input', (e) => {
-        swing = parseInt(e.target.value);
-        document.getElementById('swingValue').textContent = swing + '%';
-      });
-      
-      driveSlider.addEventListener('input', (e) => {
-        driveAmount = parseFloat(e.target.value);
-        if(ctx) driveNode.curve = makeDriveCurve(driveAmount);
-        document.getElementById('driveValue').textContent = driveAmount.toFixed(2);
-      });
-
-      masterSlider.addEventListener('input', (e) => {
-        const val = parseFloat(e.target.value);
-        if(ctx) masterGain.gain.value = val;
-        document.getElementById('masterValue').textContent = Math.round(val * 100) + '%';
-      });
-
-      document.getElementById('playBtn').addEventListener('click', () => {
+      function audition(lane) {
         initAudio();
-        if (!isPlaying) {
-          ctx.resume();
-          isPlaying = true;
-          currentStep = 0;
-          nextNoteTime = ctx.currentTime + 0.05;
-          scheduler();
-          if (isRecording) {
-            statusDisplay.textContent = "RECORDING";
-            statusDisplay.className = "text-[#D9281C] animate-pulse";
-          } else {
-            statusDisplay.textContent = "PLAYING";
-            statusDisplay.className = "text-[#174382]"; // Blue
+        ctx.resume();
+        const tr = tracks[lane];
+        SOUNDS[tr.sound].play(ctx.currentTime + 0.02, tr.vol, tr.pitch);
+      }
+
+      // --- FILL ENGINE ---
+      // A fill replaces the last N steps of a bar, then lands on a crash + kick on the next downbeat.
+      const fill = { requested: false, active: null, crashPending: false };
+      const FILL_TYPES = ['toms', 'snare', 'build', 'break', 'flams'];
+
+      function generateFill(style, len) {
+        if (style === 'auto') style = FILL_TYPES[Math.floor(Math.random() * FILL_TYPES.length)];
+        const steps = Array.from({ length: len }, () => []);
+        const ramp = i => 0.55 + 0.45 * (i / Math.max(1, len - 1)); // crescendo
+        const add = (i, lane, vel, offset = 0) => steps[i].push({ lane, vel: Math.min(1, vel), offset });
+        const TOMS_DOWN = ['Tom High', 'Tom Mid', 'Tom Low'];
+
+        switch (style) {
+          case 'toms': {
+            const lanes = Math.random() < 0.25 ? [...TOMS_DOWN].reverse() : TOMS_DOWN;
+            for (let i = 0; i < len; i++) add(i, lanes[Math.min(2, Math.floor(i * 3 / len))], ramp(i));
+            for (let i = 0; i < len; i += 4) add(i, 'Kick', 0.8);
+            break;
+          }
+          case 'snare': {
+            const rollFrom = len - Math.max(2, len / 4);
+            for (let i = 0; i < len; i++) {
+              add(i, 'Snare', ramp(i) * 0.9);
+              if (i >= rollFrom) add(i, 'Snare', ramp(i) * 0.75, 0.5); // 32nd notes at the end
+            }
+            break;
+          }
+          case 'build': {
+            const half = len / 2;
+            for (let i = 0; i < len; i++) {
+              if (i >= half || i % 2 === 0) add(i, 'Snare', ramp(i));
+              if (i % 4 === 0) add(i, 'Kick', 0.9);
+            }
+            add(len - 1, 'Snare', 1, 0.5);
+            break;
+          }
+          case 'break': {
+            const seq = ['Kick', null, 'Snare', 'Tom High', 'Kick', 'Tom Mid', 'Snare', 'Tom Low'];
+            for (let i = 0; i < len; i++) {
+              const lane = seq[(i - len + 64) % 8]; // aligned so the fill always ends on Tom Low
+              if (lane) add(i, lane, ramp(i));
+            }
+            add(len - 1, 'Snare', 1);
+            break;
+          }
+          case 'flams': {
+            let tomIdx = 0;
+            for (let i = 0; i < len; i++) {
+              if (i % 2 === 0) {
+                const lane = i < len / 2 ? 'Snare' : TOMS_DOWN[tomIdx++ % 3];
+                add(i, lane, ramp(i) * 0.45, -0.12); // grace note
+                add(i, lane, ramp(i));
+              }
+              if (i % 4 === 0) add(i, 'Kick', 0.85);
+            }
+            add(len - 1, 'Snare', 1);
+            break;
           }
         }
-      });
+        return { style, steps };
+      }
 
-      document.getElementById('stopBtn').addEventListener('click', () => {
-        isPlaying = false;
-        clearTimeout(timerID);
-        statusDisplay.textContent = isRecording ? "RECORDING PAUSED" : "STOPPED";
-        statusDisplay.className = "text-[#D9281C]"; // Red
-        updatePlayhead(-1);
-      });
+      function setFillUI(state) {
+        const btn = document.getElementById('fillBtn');
+        btn.classList.remove('armed', 'playing');
+        if (state !== 'idle') btn.classList.add(state);
+      }
 
-      // --- MIDI RECORD AND EXPORT LOGIC ---
-      document.getElementById('recordBtn').addEventListener('click', () => {
-        isRecording = !isRecording;
-        const recBtn = document.getElementById('recordBtn');
-        const recIcon = document.getElementById('recordIcon');
-        const exportBtn = document.getElementById('exportBtn');
-        
-        if (isRecording) {
-            recordedNotes = [];
-            recordStartTime = null;
-            recIcon.classList.add('animate-pulse');
-            recBtn.classList.replace('bg-black', 'bg-[#D9281C]');
-            recIcon.classList.replace('text-[#D9281C]', 'text-white');
-            exportBtn.classList.add('hidden');
-            
-            if (!isPlaying) document.getElementById('playBtn').click();
-            
-            statusDisplay.textContent = "RECORDING";
-            statusDisplay.className = "text-[#D9281C] animate-pulse";
+      function resetFill() {
+        fill.requested = false;
+        fill.active = null;
+        fill.crashPending = false;
+        setFillUI('idle');
+      }
+
+      // --- IMPROVED SCHEDULING SYSTEM (MPC SWING FIX) ---
+      let nextNoteTime = 0.0;
+      const lookahead = 25.0; // ms
+      const scheduleAheadTime = 0.1; // s
+      let timerID;
+
+      // Run a UI callback when the audio at `time` is actually heard
+      function atAudioTime(time, fn) {
+        const id = playId;
+        setTimeout(() => { if (id === playId) fn(); }, Math.max(0, (time - ctx.currentTime) * 1000));
+      }
+
+      function nextNote() {
+        const secondsPerBeat = 60.0 / tempo;
+        const stepDuration = 0.25 * secondsPerBeat;
+
+        const swingAmount = (swing / 100) * stepDuration * 0.5;
+
+        if (currentStep % 2 === 0) {
+            nextNoteTime += stepDuration + swingAmount;
         } else {
-            recIcon.classList.remove('animate-pulse');
-            recBtn.classList.replace('bg-[#D9281C]', 'bg-black');
-            recIcon.classList.replace('text-white', 'text-[#D9281C]');
-            
-            if (recordedNotes.length > 0) {
-                exportBtn.classList.remove('hidden');
-                statusDisplay.textContent = "MIDI READY";
-                statusDisplay.className = "text-[#F2CB05]";
-            } else {
-                statusDisplay.textContent = isPlaying ? "PLAYING" : "STOPPED";
-                statusDisplay.className = isPlaying ? "text-[#174382]" : "text-[#D9281C]";
-            }
+            nextNoteTime += stepDuration - swingAmount;
         }
-      });
 
-      document.getElementById('exportBtn').addEventListener('click', () => {
-          if (recordedNotes.length === 0) return;
-          
-          recordedNotes.sort((a, b) => a.time - b.time);
+        currentStep++;
+        if (currentStep === NUM_STEPS) currentStep = 0;
+      }
 
+      function scheduleNote(stepNumber, time) {
+        atAudioTime(time, () => updatePlayhead(stepNumber));
+        const stepDuration = 0.25 * (60.0 / tempo);
+
+        // Recording always begins on a downbeat so takes line up with bars in a DAW
+        if (isRecording && recordStartTime === null && stepNumber === 0) {
+          recordStartTime = time;
+          recorder.start(time);
+          atAudioTime(time, () => { if (isRecording) setStatus('RECORDING', '#D9281C', true); });
+        }
+
+        const hits = new Map(); // lane -> {vel, offset}  (pattern hits, de-duplicated)
+        const extra = [];       // fill events (may contain several hits per lane)
+
+        // Crash landing after a fill
+        if (fill.crashPending && stepNumber === 0) {
+          fill.crashPending = false;
+          hits.set('Cymbal', { vel: 1, offset: 0 });
+          hits.set('Kick', { vel: 1, offset: 0 });
+          if (!fill.requested) atAudioTime(time, () => setFillUI('idle'));
+        }
+
+        // Start a queued fill when we reach its first step
+        if (fill.requested && !fill.active && stepNumber === NUM_STEPS - fill.length) {
+          fill.requested = false;
+          fill.active = generateFill(fill.style, fill.length);
+          fill.active.start = stepNumber;
+          atAudioTime(time, () => setFillUI('playing'));
+        }
+
+        if (fill.active && stepNumber >= fill.active.start) {
+          fill.active.steps[stepNumber - fill.active.start].forEach(ev => extra.push(ev));
+          if (stepNumber === NUM_STEPS - 1) {
+            fill.active = null;
+            fill.crashPending = true;
+          }
+        } else {
+          DRUM_NAMES.forEach(drum => {
+            if (!hits.has(drum) && getCompositePattern(drum, stepNumber)) hits.set(drum, { vel: 1, offset: 0 });
+          });
+        }
+
+        hits.forEach((h, lane) => playHit(lane, time, h.vel));
+        extra.forEach(ev => playHit(ev.lane, Math.max(ctx.currentTime, time + ev.offset * stepDuration), ev.vel));
+      }
+
+      function scheduler() {
+        while (nextNoteTime < ctx.currentTime + scheduleAheadTime) {
+          scheduleNote(currentStep, nextNoteTime);
+          nextNote();
+        }
+        timerID = setTimeout(scheduler, lookahead);
+      }
+
+      // --- 24-BIT WAV RECORDER ---
+      const recorder = {
+        kind: null,        // 'worklet' | 'script' | 'none'
+        node: null,
+        chunks: [[], []],
+        resolve: null,
+        finalizing: false,
+        fb: { active: false, startFrame: 0, stopFrame: Infinity },
+
+        async ensure() {
+          if (this.kind) return;
+          const sink = ctx.createGain();
+          sink.gain.value = 0; // keeps the tap node pulled by the graph without adding sound
+          sink.connect(ctx.destination);
+          try {
+            const url = URL.createObjectURL(new Blob([RECORDER_WORKLET_SRC], { type: 'application/javascript' }));
+            await ctx.audioWorklet.addModule(url);
+            URL.revokeObjectURL(url);
+            this.node = new AudioWorkletNode(ctx, 'wav-recorder', {
+              numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+              channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers'
+            });
+            this.node.port.onmessage = (e) => {
+              if (e.data.type === 'chunk') this.onChunk(e.data.l, e.data.r);
+              else if (e.data.type === 'done') this.onDone();
+            };
+            this.kind = 'worklet';
+          } catch (err) {
+            // Fallback for browsers / origins without AudioWorklet support
+            if (!ctx.createScriptProcessor) { this.kind = 'none'; return; }
+            const sp = ctx.createScriptProcessor(4096, 2, 2);
+            sp.channelCountMode = 'explicit';
+            sp.channelInterpretation = 'speakers';
+            sp.onaudioprocess = (e) => {
+              const fb = this.fb;
+              if (!fb.active) return;
+              const L = e.inputBuffer.getChannelData(0), R = e.inputBuffer.getChannelData(1);
+              const n = L.length;
+              const pt = Number.isFinite(e.playbackTime) ? e.playbackTime : ctx.currentTime;
+              const base = Math.round(pt * ctx.sampleRate) - n;
+              const s = Math.max(0, fb.startFrame - base), en = Math.min(n, fb.stopFrame - base);
+              if (en > s) this.onChunk(L.slice(s, en), R.slice(s, en));
+              if (base + n >= fb.stopFrame) { fb.active = false; this.onDone(); }
+            };
+            this.node = sp;
+            this.kind = 'script';
+          }
+          masterGain.connect(this.node);
+          this.node.connect(sink);
+        },
+        start(time) {
+          this.chunks = [[], []];
+          if (this.kind === 'worklet') this.node.port.postMessage({ cmd: 'start', time });
+          else if (this.kind === 'script') Object.assign(this.fb, { active: true, startFrame: Math.round(time * ctx.sampleRate), stopFrame: Infinity });
+        },
+        stop(time) {
+          if (this.kind !== 'worklet' && this.kind !== 'script') return Promise.resolve(null);
+          return new Promise(res => {
+            this.resolve = res;
+            if (this.kind === 'worklet') this.node.port.postMessage({ cmd: 'stop', time });
+            else {
+              this.fb.stopFrame = Math.max(this.fb.startFrame, Math.round(time * ctx.sampleRate));
+              if (!this.fb.active) this.onDone();
+            }
+          });
+        },
+        cancel() {
+          if (this.kind === 'worklet') this.node.port.postMessage({ cmd: 'cancel' });
+          else this.fb.active = false;
+        },
+        onChunk(l, r) { this.chunks[0].push(l); this.chunks[1].push(r); },
+        onDone() {
+          const join = (arr) => {
+            const out = new Float32Array(arr.reduce((n, a) => n + a.length, 0));
+            let o = 0;
+            arr.forEach(a => { out.set(a, o); o += a.length; });
+            return out;
+          };
+          const channels = [join(this.chunks[0]), join(this.chunks[1])];
+          this.chunks = [[], []];
+          if (this.resolve) { const r = this.resolve; this.resolve = null; r(channels); }
+        }
+      };
+
+      // 24-bit signed little-endian PCM WAV
+      function encodeWav24(channels, sampleRate) {
+        const numCh = channels.length, frames = channels[0].length;
+        const blockAlign = numCh * 3, dataSize = frames * blockAlign;
+        const buf = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buf), bytes = new Uint8Array(buf);
+        const str = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+        str(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); str(8, 'WAVE');
+        str(12, 'fmt '); view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);                       // PCM
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true); // byte rate
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 24, true);                      // bits per sample
+        str(36, 'data'); view.setUint32(40, dataSize, true);
+        let o = 44;
+        for (let i = 0; i < frames; i++) {
+          for (let c = 0; c < numCh; c++) {
+            let s = channels[c][i];
+            s = s > 1 ? 1 : s < -1 ? -1 : s;
+            const v = Math.round(s < 0 ? s * 0x800000 : s * 0x7FFFFF);
+            bytes[o++] = v & 0xFF;
+            bytes[o++] = (v >> 8) & 0xFF;
+            bytes[o++] = (v >> 16) & 0xFF;
+          }
+        }
+        return new Blob([buf], { type: 'audio/wav' });
+      }
+
+      function buildMidi(notes, bpm) {
+          notes = notes.slice().sort((a, b) => a.time - b.time);
           const PPQN = 96;
-          const exportTempo = tempo;
           let midiEvents = [];
           let lastTicks = 0;
 
@@ -620,11 +1046,11 @@
               return buffer;
           }
 
-          for (let ev of recordedNotes) {
-              let ticks = Math.round(ev.time * (exportTempo / 60) * PPQN);
-              let delta = ticks - lastTicks;
-              lastTicks = ticks;
-              
+          for (let ev of notes) {
+              let ticks = Math.round(ev.time * (bpm / 60) * PPQN);
+              let delta = Math.max(0, ticks - lastTicks);
+              lastTicks = Math.max(lastTicks, ticks);
+
               midiEvents.push(...writeVLQ(delta));
               if (ev.type === 'on') {
                   midiEvents.push(0x99, ev.note, ev.vel);
@@ -641,13 +1067,13 @@
               0x00, 0x00, 0x00, 0x01, (PPQN >> 8) & 0xFF, PPQN & 0xFF
           ];
 
-          // Embed current tempo
-          const tempoMicroseconds = Math.round(60000000 / exportTempo);
+          // Embed tempo
+          const tempoMicroseconds = Math.round(60000000 / bpm);
           const tempoEvent = [
               0x00, 0xFF, 0x51, 0x03,
               (tempoMicroseconds >> 16) & 0xFF, (tempoMicroseconds >> 8) & 0xFF, tempoMicroseconds & 0xFF
           ];
-          
+
           midiEvents = [...tempoEvent, ...midiEvents];
           const trackLen = midiEvents.length;
           const trackHeader = [
@@ -655,35 +1081,235 @@
               (trackLen >> 24) & 0xFF, (trackLen >> 16) & 0xFF, (trackLen >> 8) & 0xFF, trackLen & 0xFF
           ];
 
-          // Download File
-          const fileBytes = new Uint8Array([...header, ...trackHeader, ...midiEvents]);
-          const blob = new Blob([fileBytes], { type: 'audio/midi' });
+          return new Blob([new Uint8Array([...header, ...trackHeader, ...midiEvents])], { type: 'audio/midi' });
+      }
+
+      function downloadBlob(blob, filename) {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `trommelmaschine_${exportTempo}bpm.mid`;
+          a.download = filename;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          URL.revokeObjectURL(url);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function timestamp() {
+          const d = new Date(), p = n => String(n).padStart(2, '0');
+          return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+      }
+
+      // --- UI CONTROLS & EVENTS ---
+      const tempoSlider = document.getElementById('tempoSlider');
+      const swingSlider = document.getElementById('swingSlider');
+      const driveSlider = document.getElementById('driveSlider');
+      const masterSlider = document.getElementById('masterSlider');
+      const statusDisplay = document.getElementById('statusDisplay');
+      const recordBtn = document.getElementById('recordBtn');
+      const recordIcon = document.getElementById('recordIcon');
+      const exportWavBtn = document.getElementById('exportWavBtn');
+      const exportMidiBtn = document.getElementById('exportMidiBtn');
+      const fillBtn = document.getElementById('fillBtn');
+      const fillStyleSel = document.getElementById('fillStyle');
+      const fillLengthSel = document.getElementById('fillLength');
+
+      function setStatus(text, color, pulse = false) {
+        statusDisplay.textContent = text;
+        statusDisplay.style.color = color;
+        statusDisplay.classList.toggle('animate-pulse', pulse);
+      }
+
+      tempoSlider.addEventListener('input', (e) => {
+        tempo = parseInt(e.target.value);
+        document.getElementById('tempoValue').textContent = tempo;
+        if (isRecording && recordStartTime !== null) {
+          recordBpmMin = Math.min(recordBpmMin, tempo);
+          recordBpmMax = Math.max(recordBpmMax, tempo);
+        }
+      });
+
+      swingSlider.addEventListener('input', (e) => {
+        swing = parseInt(e.target.value);
+        document.getElementById('swingValue').textContent = swing + '%';
+      });
+
+      driveSlider.addEventListener('input', (e) => {
+        driveAmount = parseFloat(e.target.value);
+        if(ctx) driveNode.curve = makeDriveCurve(driveAmount);
+        document.getElementById('driveValue').textContent = driveAmount.toFixed(2);
+      });
+
+      masterSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if(ctx) masterGain.gain.value = val;
+        document.getElementById('masterValue').textContent = Math.round(val * 100) + '%';
+      });
+
+      function startPlayback() {
+        initAudio();
+        if (isPlaying) return;
+        ctx.resume();
+        isPlaying = true;
+        playId++;
+        currentStep = 0;
+        nextNoteTime = ctx.currentTime + 0.05;
+        scheduler();
+        if (isRecording) {
+          setStatus(recordStartTime === null ? 'REC ARMED' : 'RECORDING', '#D9281C', true);
+        } else {
+          setStatus('PLAYING', '#174382');
+        }
+      }
+
+      document.getElementById('playBtn').addEventListener('click', startPlayback);
+
+      document.getElementById('stopBtn').addEventListener('click', () => {
+        isPlaying = false;
+        playId++;
+        clearTimeout(timerID);
+        resetFill();
+        setStatus(isRecording ? 'RECORDING PAUSED' : 'STOPPED', '#D9281C');
+        updatePlayhead(-1);
+      });
+
+      // --- FILL BUTTON ---
+      fillBtn.addEventListener('click', () => {
+        if (fill.requested) { // second press cancels a queued fill
+          fill.requested = false;
+          setFillUI(fill.active ? 'playing' : 'idle');
+          return;
+        }
+        fill.requested = true;
+        fill.style = fillStyleSel.value;
+        fill.length = parseInt(fillLengthSel.value);
+        if (!fill.active) setFillUI('armed');
+        if (!isPlaying) setStatus('FILL ARMED · PRESS PLAY', '#F2CB05');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'f' || e.key === 'F') { e.preventDefault(); fillBtn.click(); }
+      });
+
+      // --- RECORD (24-BIT WAV + MIDI) AND EXPORT LOGIC ---
+      function setRecordUI(on) {
+        recordIcon.classList.toggle('animate-pulse', on);
+        if (on) {
+          recordBtn.classList.replace('bg-black', 'bg-[#D9281C]');
+          recordIcon.classList.replace('text-[#D9281C]', 'text-white');
+        } else {
+          recordBtn.classList.replace('bg-[#D9281C]', 'bg-black');
+          recordIcon.classList.replace('text-white', 'text-[#D9281C]');
+        }
+      }
+
+      recordBtn.addEventListener('click', async () => {
+        if (recorder.finalizing) return;
+        initAudio();
+
+        if (!isRecording) {
+          ctx.resume();
+          await recorder.ensure();
+          recordedNotes = [];
+          recordStartTime = null;
+          recordStartBpm = recordBpmMin = recordBpmMax = tempo;
+          lastTake = null;
+          exportWavBtn.classList.add('hidden');
+          exportMidiBtn.classList.add('hidden');
+          isRecording = true;
+          setRecordUI(true);
+          setStatus('REC ARMED', '#D9281C', true);
+          startPlayback(); // no-op if already playing; recording starts on the next bar
+          return;
+        }
+
+        isRecording = false;
+        setRecordUI(false);
+
+        if (recordStartTime === null) { // never reached a downbeat: nothing captured
+          recorder.cancel();
+          setStatus(isPlaying ? 'PLAYING' : 'STOPPED', isPlaying ? '#174382' : '#D9281C');
+          return;
+        }
+
+        // Stop the WAV where scheduling has reached so every logged MIDI note is in the audio too
+        const stopAt = isPlaying ? Math.max(nextNoteTime, ctx.currentTime) : ctx.currentTime;
+        const bpmLabel = recordBpmMin === recordBpmMax ? `${recordBpmMin}` : `${recordBpmMin}-${recordBpmMax}`;
+        const base = `trommelmaschine_${bpmLabel}bpm`;
+        const stamp = timestamp();
+        const notes = recordedNotes.slice();
+        const midiBpm = recordStartBpm;
+        const sr = ctx.sampleRate;
+
+        recorder.finalizing = true;
+        setStatus('ENCODING…', '#F2CB05', true);
+
+        const channels = await recorder.stop(stopAt);
+        lastTake = {
+          wav: channels && channels[0].length ? encodeWav24(channels, sr) : null,
+          wavName: `${base}_24bit-${sr / 1000}kHz_${stamp}.wav`,
+          midi: notes.length ? buildMidi(notes, midiBpm) : null,
+          midiName: `${base}_${stamp}.mid`
+        };
+        recorder.finalizing = false;
+
+        exportWavBtn.classList.toggle('hidden', !lastTake.wav);
+        exportMidiBtn.classList.toggle('hidden', !lastTake.midi);
+        if (lastTake.wav || lastTake.midi) setStatus('TAKE READY', '#F2CB05');
+        else setStatus(isPlaying ? 'PLAYING' : 'STOPPED', isPlaying ? '#174382' : '#D9281C');
+      });
+
+      exportWavBtn.addEventListener('click', () => {
+        if (lastTake && lastTake.wav) downloadBlob(lastTake.wav, lastTake.wavName);
+      });
+
+      exportMidiBtn.addEventListener('click', () => {
+        if (lastTake && lastTake.midi) downloadBlob(lastTake.midi, lastTake.midiName);
       });
 
       // --- BUILD SEQUENCER UI ---
       const sequencerContainer = document.getElementById('sequencer');
-      const stepButtons = []; 
+      const stepButtons = [];
+
+      function buildSoundSelect(drum) {
+        const sel = document.createElement('select');
+        sel.className = 'brutal-select w-full';
+        sel.title = `Sound for ${drum}`;
+        SOUND_GROUPS.forEach(group => {
+          const og = document.createElement('optgroup');
+          og.label = group;
+          Object.entries(SOUNDS).forEach(([id, s]) => {
+            if (s.group !== group) return;
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = s.name;
+            og.appendChild(opt);
+          });
+          sel.appendChild(og);
+        });
+        sel.value = tracks[drum].sound;
+        sel.addEventListener('change', () => {
+          tracks[drum].sound = sel.value;
+          audition(drum);
+        });
+        return sel;
+      }
 
       DRUM_NAMES.forEach((drum, trackIdx) => {
         const trackRow = document.createElement('div');
         trackRow.className = "flex items-center gap-2 w-max";
-        
+
         // Track Controls (Left Panel)
         const trackControls = document.createElement('div');
-        trackControls.className = "flex items-center bg-white p-2 border-4 border-black brutal-shadow-sm w-56 flex-shrink-0 mb-1";
-        
+        trackControls.className = "flex items-center bg-white px-2 py-1 border-4 border-black brutal-shadow-sm w-72 flex-shrink-0 mb-1";
+
         // Mute Button
         const muteBtn = document.createElement('button');
-        muteBtn.className = "w-8 h-8 flex items-center justify-center text-sm font-bold border-2 border-black transition-colors mr-3";
+        muteBtn.className = "w-8 h-8 flex-shrink-0 flex items-center justify-center text-sm font-bold border-2 border-black transition-colors mr-3";
         muteBtn.innerHTML = "M";
+        muteBtn.title = "Mute";
         muteBtn.addEventListener('click', () => {
           tracks[drum].muted = !tracks[drum].muted;
           if (tracks[drum].muted) {
@@ -693,14 +1319,23 @@
           }
         });
 
-        const drumLabel = document.createElement('div');
-        drumLabel.className = "w-20 font-bold text-sm text-black truncate tracking-widest";
+        // Lane name (click to audition) + sound selector
+        const voiceCol = document.createElement('div');
+        voiceCol.className = "flex flex-col gap-1 w-32 mr-3 min-w-0";
+
+        const drumLabel = document.createElement('button');
+        drumLabel.className = "text-left font-bold text-xs text-black truncate tracking-widest hover:text-[#D9281C]";
         drumLabel.textContent = drum;
+        drumLabel.title = "Click to audition";
+        drumLabel.addEventListener('click', () => audition(drum));
+
+        voiceCol.appendChild(drumLabel);
+        voiceCol.appendChild(buildSoundSelect(drum));
 
         // Micro faders
         const paramControls = document.createElement('div');
         paramControls.className = "flex flex-col gap-2 w-20";
-        
+
         const volInput = document.createElement('input');
         volInput.type = "range"; volInput.min = "0"; volInput.max = "1"; volInput.step = "0.01"; volInput.value = tracks[drum].vol;
         volInput.title = "Volume";
@@ -715,7 +1350,7 @@
         paramControls.appendChild(pitchInput);
 
         trackControls.appendChild(muteBtn);
-        trackControls.appendChild(drumLabel);
+        trackControls.appendChild(voiceCol);
         trackControls.appendChild(paramControls);
         trackRow.appendChild(trackControls);
 
@@ -728,18 +1363,18 @@
           const btn = document.createElement('button');
           const isBeat = i % 4 === 0;
           btn.className = `step-btn w-10 h-10 ${isBeat ? 'beat-marker' : ''}`;
-          
+
           btn.addEventListener('click', () => {
             initAudio();
             const isActive = tracks[drum].pattern[i] > 0;
             tracks[drum].pattern[i] = isActive ? 0 : 1;
             updateGridUI();
           });
-          
+
           stepContainer.appendChild(btn);
           trackSteps.push(btn);
         }
-        
+
         stepButtons.push(trackSteps);
         trackRow.appendChild(stepContainer);
         sequencerContainer.appendChild(trackRow);
@@ -782,7 +1417,7 @@
 
       // --- BUILD CATEGORIZED PRESET UI ---
       const categoriesContainer = document.getElementById('preset-categories-container');
-      
+
       // Theme mapping for categories to keep the Bauhaus look diverse
       const categoryThemes = {
         "Electronic & Dance": "bg-[#174382] text-white border-black",
@@ -800,19 +1435,19 @@
         if (!categoryBlocks[preset.category]) {
           const block = document.createElement('div');
           block.className = "border-4 border-black bg-white brutal-shadow flex flex-col h-full";
-          
+
           const header = document.createElement('div');
           const themeClass = categoryThemes[preset.category] || "bg-black text-white";
           header.className = `p-3 font-bold text-lg tracking-widest border-b-4 ${themeClass}`;
           header.textContent = preset.category;
-          
+
           const btnGrid = document.createElement('div');
           btnGrid.className = "p-4 flex flex-wrap gap-3 bg-[var(--bg-cream)] flex-grow content-start";
-          
+
           block.appendChild(header);
           block.appendChild(btnGrid);
           categoriesContainer.appendChild(block);
-          
+
           categoryBlocks[preset.category] = btnGrid;
         }
 
@@ -821,7 +1456,7 @@
         btn.className = "preset-btn text-xs py-2 px-3 brutal-shadow-sm active:translate-y-1 active:shadow-none transition-all";
         btn.textContent = preset.name;
         btn.dataset.presetIdx = idx;
-        
+
         btn.addEventListener('click', () => {
           if (activePresets.has(idx)) {
             activePresets.delete(idx);
@@ -832,7 +1467,7 @@
           }
           updateGridUI();
         });
-        
+
         categoryBlocks[preset.category].appendChild(btn);
       });
 
@@ -853,8 +1488,4 @@
     });
   </script>
 </body>
-</html>
-    
-  </body>
-  
 </html>
