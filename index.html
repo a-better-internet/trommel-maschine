@@ -208,11 +208,27 @@
             <label class="flex items-center justify-between gap-2">STYLE
               <select id="fillStyle" class="brutal-select w-28">
                 <option value="auto">Auto (Random)</option>
-                <option value="toms">Tom Roll</option>
-                <option value="snare">Snare Roll</option>
-                <option value="build">Build-Up</option>
-                <option value="break">Breakdown</option>
-                <option value="flams">Flams</option>
+                <optgroup label="Rock & Acoustic">
+                  <option value="toms">Tom Roll</option>
+                  <option value="kit">Around the Kit</option>
+                  <option value="triplets">Triplet Toms</option>
+                  <option value="flams">Flams</option>
+                  <option value="linear">Linear</option>
+                  <option value="gallop">Double Kick</option>
+                  <option value="break">Breakdown</option>
+                </optgroup>
+                <optgroup label="Snare & Groove">
+                  <option value="snare">Snare Roll</option>
+                  <option value="build">Build-Up</option>
+                  <option value="ghosts">Funk Ghosts</option>
+                  <option value="dropout">Dropout</option>
+                  <option value="perc">Percussion</option>
+                </optgroup>
+                <optgroup label="Electronic">
+                  <option value="kickroll">Kick Roll</option>
+                  <option value="clap">Clap Riser</option>
+                  <option value="stutter">Stutter</option>
+                </optgroup>
               </select>
             </label>
             <label class="flex items-center justify-between gap-2">LENGTH
@@ -764,7 +780,8 @@
       // --- FILL ENGINE ---
       // A fill replaces the last N steps of a bar, then lands on a crash + kick on the next downbeat.
       const fill = { requested: false, active: null, crashPending: false };
-      const FILL_TYPES = ['toms', 'snare', 'build', 'break', 'flams'];
+      const FILL_TYPES = ['toms', 'snare', 'build', 'break', 'flams', 'triplets', 'kit', 'linear', 'ghosts', 'gallop',
+                          'dropout', 'kickroll', 'clap', 'stutter', 'perc'];
 
       function generateFill(style, len) {
         if (style === 'auto') style = FILL_TYPES[Math.floor(Math.random() * FILL_TYPES.length)];
@@ -817,6 +834,107 @@
               if (i % 4 === 0) add(i, 'Kick', 0.85);
             }
             add(len - 1, 'Snare', 1);
+            break;
+          }
+          case 'triplets': { // 3 hits per beat, moving down the kit
+            const beats = len / 4, total = beats * 3;
+            const lanes = total <= 3 ? TOMS_DOWN : ['Snare', ...TOMS_DOWN];
+            for (let b = 0; b < beats; b++) {
+              add(b * 4, 'Kick', 0.85);
+              for (let k = 0; k < 3; k++) {
+                const n = b * 3 + k, i = b * 4 + k;
+                add(i, lanes[Math.floor(n * lanes.length / total)], ramp(i), k / 3); // lands at k * 4/3 steps
+              }
+            }
+            break;
+          }
+          case 'kit': { // around the kit: snare -> high -> mid -> low every beat
+            const kit = ['Snare', ...TOMS_DOWN];
+            for (let i = 0; i < len; i++) {
+              add(i, kit[i % 4], ramp(i));
+              if (i % 4 === 3) add(i, 'Kick', 0.7);
+            }
+            break;
+          }
+          case 'linear': { // no two limbs at once, grouped in threes against the 16ths
+            const second = len / 2;
+            for (let i = 0; i < len; i++) {
+              const pos = i % 3;
+              const lane = pos === 2 ? 'Kick' : i < second ? 'Snare' : pos === 0 ? 'Tom High' : 'Tom Low';
+              add(i, lane, pos === 0 ? ramp(i) : ramp(i) * 0.6);
+            }
+            add(len - 1, 'Tom Low', 1);
+            break;
+          }
+          case 'ghosts': { // funk: quiet snare ghost notes with accents on the last 16th of each beat
+            for (let i = 0; i < len; i++) {
+              const pos = i % 4;
+              if (pos === 0) add(i, 'Kick', 0.85);
+              if (pos === 1) add(i, 'Snare', 0.28);
+              if (pos === 2) { add(i, 'Snare', 0.35); add(i, 'Snare', 0.25, 0.5); }
+              if (pos === 3) add(i, 'Snare', ramp(i));
+              if (i % 2 === 0) add(i, 'Hi-Hat', 0.5);
+            }
+            add(len - 1, 'Open Hat', 0.9);
+            break;
+          }
+          case 'gallop': { // double-kick 16ths under a snare crescendo, toms on the last beat
+            const tomsFrom = len - Math.min(4, len / 2);
+            for (let i = 0; i < len; i++) {
+              add(i, 'Kick', 0.6 + 0.3 * (i / Math.max(1, len - 1)));
+              if (i < tomsFrom) { if (i % 2 === 0) add(i, 'Snare', ramp(i)); }
+              else add(i, TOMS_DOWN[Math.min(2, Math.floor((i - tomsFrom) * 3 / (len - tomsFrom)))], ramp(i));
+            }
+            break;
+          }
+          case 'dropout': { // the band stops, then a snare pickup into the crash
+            const pick = Math.max(2, len / 4);
+            for (let i = len - pick; i < len; i++) add(i, 'Snare', 0.6 + 0.4 * ((i - (len - pick)) / (pick - 1)));
+            add(len - 1, 'Snare', 0.9, 0.5);
+            break;
+          }
+          case 'kickroll': { // EDM: kicks accelerate 8ths -> 16ths -> 32nds
+            for (let i = 0; i < len; i++) {
+              if (i >= len / 2 || i % 2 === 0) add(i, 'Kick', ramp(i));
+              if (i >= len * 3 / 4) add(i, 'Kick', ramp(i) * 0.9, 0.5);
+              add(i, 'Hi-Hat', ramp(i) * 0.5);
+            }
+            add(len - 1, 'Snare', 1);
+            break;
+          }
+          case 'clap': { // clap + hat riser ending on an open hat
+            for (let i = 0; i < len; i++) {
+              add(i, 'Clap', ramp(i) * 0.9);
+              add(i, 'Hi-Hat', ramp(i) * 0.6);
+              if (i >= len / 2) add(i, 'Hi-Hat', ramp(i) * 0.5, 0.5);
+              if (i % 4 === 0) add(i, 'Kick', 0.9);
+            }
+            add(len - 1, 'Open Hat', 1);
+            break;
+          }
+          case 'stutter': { // beat repeat: retriggers whatever plays on the fill's first step, faster and faster
+            const srcStep = NUM_STEPS - len;
+            let lanes = DRUM_NAMES.filter(d => getCompositePattern(d, srcStep));
+            if (!lanes.length) lanes = ['Kick', 'Snare'];
+            for (let i = 0; i < len; i++) {
+              if (i < len / 2 && i % 2 !== 0) continue;
+              lanes.forEach(l => add(i, l, ramp(i) * 0.9));
+              if (i >= len * 3 / 4) lanes.forEach(l => add(i, l, ramp(i) * 0.8, 0.5));
+            }
+            break;
+          }
+          case 'perc': { // congas under a son clave on the cowbell, timbale-style roll to finish
+            const CLAVE = [1,0,0,1, 0,0,1,0, 0,0,1,0, 1,0,0,0]; // 3-2 son clave
+            const rollFrom = len - Math.max(2, len / 4);
+            for (let i = 0; i < len; i++) {
+              if (i < rollFrom) {
+                add(i, 'Perc 2', (i % 2 ? 0.55 : 0.8) * ramp(i));
+                if (CLAVE[NUM_STEPS - len + i]) add(i, 'Perc 1', 0.9);
+              } else {
+                add(i, 'Tom High', ramp(i) * 0.85);
+                add(i, 'Tom High', ramp(i) * 0.7, 0.5);
+              }
+            }
             break;
           }
         }
