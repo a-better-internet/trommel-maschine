@@ -216,6 +216,9 @@
                   <option value="linear">Linear</option>
                   <option value="gallop">Double Kick</option>
                   <option value="break">Breakdown</option>
+                  <option value="paradiddle">Paradiddle</option>
+                  <option value="blast">Blast Beat</option>
+                  <option value="swell">Cymbal Swell</option>
                 </optgroup>
                 <optgroup label="Snare & Groove">
                   <option value="snare">Snare Roll</option>
@@ -223,11 +226,14 @@
                   <option value="ghosts">Funk Ghosts</option>
                   <option value="dropout">Dropout</option>
                   <option value="perc">Percussion</option>
+                  <option value="batucada">Batucada</option>
                 </optgroup>
                 <optgroup label="Electronic">
                   <option value="kickroll">Kick Roll</option>
                   <option value="clap">Clap Riser</option>
                   <option value="stutter">Stutter</option>
+                  <option value="breakchop">Break Chop</option>
+                  <option value="traproll">Trap Hat Roll</option>
                 </optgroup>
               </select>
             </label>
@@ -242,7 +248,7 @@
         </div>
 
         <!-- Master Knobs (Sliders) -->
-        <div class="flex gap-4 text-xs font-bold text-black text-center tracking-widest bg-[#F2CB05] p-4 border-4 border-black brutal-shadow">
+        <div class="flex flex-wrap gap-4 text-xs font-bold text-black text-center tracking-widest bg-[#F2CB05] p-4 border-4 border-black brutal-shadow">
           <div class="flex flex-col items-center w-16">
             <label class="mb-3 border-b-2 border-black pb-1">TEMPO</label>
             <input type="range" id="tempoSlider" min="60" max="200" value="120">
@@ -262,6 +268,11 @@
             <label class="mb-3 border-b-2 border-black pb-1">MASTER</label>
             <input type="range" id="masterSlider" min="0" max="1" step="0.01" value="0.8">
             <span id="masterValue" class="mt-2 bg-white px-2 border-2 border-black w-full">80%</span>
+          </div>
+          <div class="flex flex-col items-center w-20" title="Humanize: organic timing, dynamics and tone (0 = quantized)">
+            <label class="mb-3 border-b-2 border-black pb-1">HUMANIZE</label>
+            <input type="range" id="humanizeSlider" min="0" max="100" value="0">
+            <span id="humanizeValue" class="mt-2 bg-white px-2 border-2 border-black w-full">0%</span>
           </div>
         </div>
       </div>
@@ -561,7 +572,7 @@
         o.frequency.setValueAtTime(nyq(freq), time);
         if (end) o.frequency.exponentialRampToValueAtTime(nyq(end), time + (sweep ?? dur * 0.5));
         envelope(g.gain, time, vol, attack, dur);
-        o.connect(g).connect(driveNode);
+        o.connect(g).connect(voiceOut || driveNode);
         o.start(time);
         o.stop(time + attack + dur + 0.05);
       }
@@ -576,7 +587,7 @@
         f.Q.value = Q;
         const g = ctx.createGain();
         envelope(g.gain, time, vol, attack, dur);
-        src.connect(f).connect(g).connect(driveNode);
+        src.connect(f).connect(g).connect(voiceOut || driveNode);
         const len = attack + dur + 0.05;
         src.start(time, Math.random() * Math.max(0, noiseBuffer.duration - len - 0.01), len);
       }
@@ -590,7 +601,7 @@
         hpf.type = 'highpass'; hpf.frequency.value = nyq(hp);
         const g = ctx.createGain();
         envelope(g.gain, time, vol, attack, dur);
-        bpf.connect(hpf).connect(g).connect(driveNode);
+        bpf.connect(hpf).connect(g).connect(voiceOut || driveNode);
         METAL_RATIOS.forEach(r => {
           const o = ctx.createOscillator();
           o.type = 'square';
@@ -607,7 +618,7 @@
         f.type = filter; f.frequency.value = nyq(ff); f.Q.value = Q;
         const g = ctx.createGain();
         envelope(g.gain, time, vol, 0.001, dur);
-        f.connect(g).connect(driveNode);
+        f.connect(g).connect(voiceOut || driveNode);
         freqs.forEach(fr => {
           const o = ctx.createOscillator();
           o.type = type;
@@ -753,14 +764,135 @@
         swell:         { name: 'Reverse Swell', group: 'FX', midi: 57, play: (t, v, p) => noise(t, { dur: 0.08, vol: v * 0.6, type: 'highpass', freq: 4000 * p, attack: 0.35 }) }
       };
 
+      // --- HUMANIZER ---
+      // Models how a drummer plays instead of adding random jitter to every hit:
+      //  • Time feel: the whole kit slowly pushes and pulls around the beat (a smooth drift that always
+      //    returns to centre, so nothing accumulates), and each limb has its own slower drift on top.
+      //  • Per-hit scatter follows a bell curve and is sized per limb: feet steadier than hands, percussion loosest.
+      //  • Pocket: snare and claps sit slightly behind the beat, hats slightly ahead.
+      //  • Two-hand sticking: off-hand 16ths and 32nds land a touch softer and later than lead-hand strokes.
+      //  • Dynamics: downbeats strongest, "e"/"a" 16ths weakest, plus slow phrase-level swells.
+      //  • Fills rush slightly and loosen up, like a player leaning into the crash.
+      //  • Timbre: softer hits are darker and a hair lower in pitch; each hit varies a little in tone and tuning.
+      let humanize = 0; // 0..1 from the HUMANIZE knob
+
+      function gauss() { // standard normal (Box-Muller)
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+      }
+      const clampN = (x, lim) => Math.max(-lim, Math.min(lim, x));
+
+      // Ornstein-Uhlenbeck drift: unit-variance, smooth over ~tau seconds, mean-reverting
+      class Drift {
+        constructor(tau) { this.tau = tau; this.x = gauss(); }
+        step(dt) {
+          const a = Math.exp(-Math.max(0, dt) / this.tau);
+          this.x = this.x * a + Math.sqrt(1 - a * a) * gauss();
+          return this.x;
+        }
+      }
+
+      //            scatter = relative timing looseness, pocket = seconds behind (+) / ahead (-) of the grid at 100%
+      const LIMBS = {
+        'Kick':     { scatter: 0.6, pocket:  0.000, hands: false },
+        'Snare':    { scatter: 0.9, pocket:  0.004, hands: true  },
+        'Hi-Hat':   { scatter: 0.8, pocket: -0.002, hands: true  },
+        'Open Hat': { scatter: 0.8, pocket: -0.002, hands: true  },
+        'Tom Low':  { scatter: 1.0, pocket:  0.001, hands: true  },
+        'Tom Mid':  { scatter: 1.0, pocket:  0.001, hands: true  },
+        'Tom High': { scatter: 1.0, pocket:  0.001, hands: true  },
+        'Clap':     { scatter: 1.0, pocket:  0.003, hands: false },
+        'Rim':      { scatter: 0.9, pocket:  0.002, hands: true  },
+        'Cymbal':   { scatter: 0.8, pocket: -0.001, hands: true  },
+        'Perc 1':   { scatter: 1.2, pocket:  0.000, hands: true  },
+        'Perc 2':   { scatter: 1.2, pocket:  0.002, hands: true  }
+      };
+
+      const humanizer = {
+        feel: new Drift(3.0),     // whole-kit timing drift
+        dynamics: new Drift(5.0), // phrase-level loudness swells
+        limbs: {},                // per-lane timing drift
+        lastHit: {},
+        reset() {
+          this.feel = new Drift(3.0);
+          this.dynamics = new Drift(5.0);
+          this.limbs = {};
+          this.lastHit = {};
+        },
+        tick(dt) { // once per sequencer step
+          this.feel.step(dt);
+          this.dynamics.step(dt);
+        },
+        apply(lane, time, vel, info) {
+          const kV = humanize;                  // dynamics scale linearly with the knob
+          const kT = Math.pow(humanize, 1.3);   // timing stays tight at low settings and opens up near 100
+          const limb = LIMBS[lane] || { scatter: 1, pocket: 0, hands: true };
+          const inFill = info.fillProg != null;
+          const sub = info.sub || 0;
+          const offHand = limb.hands && (info.step % 2 === 1 || sub !== 0);
+
+          // per-limb drift advances by the real time since that lane last played
+          const d = this.limbs[lane] || (this.limbs[lane] = new Drift(0.8));
+          const last = this.lastHit[lane];
+          const lx = d.step(last == null ? 1 : Math.min(4, time - last));
+          this.lastHit[lane] = time;
+
+          // TIMING (seconds)
+          let dt = 0.007 * this.feel.x + 0.005 * lx;                                  // shared + individual drift
+          dt += 0.006 * limb.scatter * (inFill ? 1.3 : 1) * clampN(gauss(), 2.5);     // per-hit scatter
+          dt += limb.pocket;                                                          // where this limb sits
+          if (offHand) dt += 0.003;                                                   // weaker hand drags a little
+          if (inFill) dt -= 0.006 * info.fillProg;                                    // rushing into the crash
+          dt = clampN(dt * kT, info.stepDur * 0.22);                                  // never reorders hits
+
+          // DYNAMICS (relative velocity)
+          const pos = sub !== 0 ? 1 : info.step % 4;
+          const metric = pos === 0 ? 1 : pos === 2 ? 0.88 : 0.76;
+          let v = vel;
+          v *= 1 - kV * (1 - metric) * (inFill ? 0.5 : 1);
+          if (offHand) v *= 1 - 0.06 * kV;
+          v *= 1 + 0.07 * kV * clampN(gauss(), 2.5);
+          v *= 1 + 0.06 * kV * this.dynamics.x;
+          v = Math.max(0.02, Math.min(1.2, v));
+
+          // TIMBRE: softer = darker and slightly flatter; tiny per-hit variation
+          const darkness = Math.max(0, Math.min(1, 1 - v));
+          const cutoff = 20000 * Math.pow(0.12, darkness * kV) * Math.exp(0.1 * kV * gauss());
+          const pitch = 1 + kV * (0.012 * (v - 0.85) + 0.003 * clampN(gauss(), 2.5));
+
+          return { time: time + dt, vel: v, pitch, cutoff };
+        }
+      };
+
+      let voiceOut = null; // temporary per-hit tone filter that the voice helpers connect to
+
       // Plays one hit on a lane (respects the lane's sound, volume, pitch, mute) and logs it for MIDI.
-      function playHit(lane, time, vel = 1) {
+      // `info` (step position, fill progress) enables humanization; hits without it play exactly on the grid.
+      function playHit(lane, time, vel = 1, info = null) {
         const track = tracks[lane];
         if (!track || track.muted) return;
+        let pitchMul = 1, cutoff = 20000;
+        if (humanize > 0 && info) {
+          const h = humanizer.apply(lane, time, vel, info);
+          time = h.time; vel = h.vel; pitchMul = h.pitch; cutoff = h.cutoff;
+        }
+        time = Math.max(ctx.currentTime + 0.001, time);
         const v = track.vol * vel;
         if (v < 0.01) return;
         const sound = SOUNDS[track.sound];
-        sound.play(time, v, track.pitch);
+
+        if (cutoff < 16000) {
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = nyq(cutoff);
+          lp.Q.value = 0.5;
+          lp.connect(driveNode);
+          voiceOut = lp;
+        }
+        try { sound.play(time, v, track.pitch * pitchMul); }
+        finally { voiceOut = null; }
 
         if (isRecording && recordStartTime !== null && time >= recordStartTime - 0.05) {
           const noteTime = Math.max(0, time - recordStartTime);
@@ -781,7 +913,8 @@
       // A fill replaces the last N steps of a bar, then lands on a crash + kick on the next downbeat.
       const fill = { requested: false, active: null, crashPending: false };
       const FILL_TYPES = ['toms', 'snare', 'build', 'break', 'flams', 'triplets', 'kit', 'linear', 'ghosts', 'gallop',
-                          'dropout', 'kickroll', 'clap', 'stutter', 'perc'];
+                          'dropout', 'kickroll', 'clap', 'stutter', 'perc', 'paradiddle', 'blast', 'swell',
+                          'batucada', 'breakchop', 'traproll'];
 
       function generateFill(style, len) {
         if (style === 'auto') style = FILL_TYPES[Math.floor(Math.random() * FILL_TYPES.length)];
@@ -937,6 +1070,72 @@
             }
             break;
           }
+          case 'paradiddle': { // RLRR LRLL sticking: right hand moves to the toms in the second half
+            const STICKING = 'RLRRLRLL';
+            let tom = 0;
+            for (let i = 0; i < len; i++) {
+              const right = STICKING[i % 8] === 'R';
+              const accent = i % 4 === 0;
+              const lane = right && i >= len / 2 ? TOMS_DOWN[Math.min(2, tom++ >> 1)] : 'Snare';
+              add(i, lane, accent ? ramp(i) : ramp(i) * 0.55);
+              if (accent) add(i, 'Kick', 0.8);
+            }
+            add(len - 1, 'Tom Low', 1);
+            break;
+          }
+          case 'blast': { // metal blast beat: kick + hat and snare alternate every 16th, toms to finish
+            const tomsFrom = len - Math.min(2, len / 2);
+            for (let i = 0; i < len; i++) {
+              if (i >= tomsFrom) { add(i, i === len - 1 ? 'Tom Low' : 'Tom Mid', 1); add(i, 'Kick', 0.9); continue; }
+              if (i % 2 === 0) { add(i, 'Kick', 0.9); add(i, 'Hi-Hat', 0.7); }
+              else add(i, 'Snare', 0.85 + 0.15 * (i / len));
+            }
+            break;
+          }
+          case 'swell': { // cymbal roll in 32nds from a whisper to full, kick + floor tom pickup
+            for (let i = 0; i < len; i++) {
+              for (const o of [0, 0.5]) {
+                const x = (i + o) / len;
+                add(i, 'Cymbal', 0.05 + 0.95 * x * x, o);
+              }
+            }
+            add(len - 1, 'Tom Low', 1);
+            add(len - 1, 'Kick', 0.9);
+            break;
+          }
+          case 'batucada': { // samba: surdo on the low tom, caixa 16ths on snare, tamborim on Perc 2
+            const TAMBORIM = [1,0,1,1, 0,1,0,1, 1,0,1,1, 0,1,0,1];
+            for (let i = 0; i < len; i++) {
+              const barStep = NUM_STEPS - len + i;
+              if (barStep % 4 === 0) add(i, 'Tom Low', (barStep / 4) % 2 ? 1 : 0.6); // accented 2nd surdo
+              add(i, 'Snare', (i % 4 === 3 ? 0.9 : 0.45) * ramp(i));
+              if (TAMBORIM[barStep]) add(i, 'Perc 2', 0.75);
+            }
+            add(len - 1, 'Snare', 1, 0.5);
+            break;
+          }
+          case 'breakchop': { // chopped breakbeat with ghost snares, aligned to the bar
+            const CHOP = ['K','','K','', 'S','','g','S', '','g','K','K', 'S','g','','S']; // g = ghost snare
+            for (let i = 0; i < len; i++) {
+              const c = CHOP[NUM_STEPS - len + i];
+              if (c === 'K') add(i, 'Kick', ramp(i));
+              if (c === 'S') add(i, 'Snare', ramp(i));
+              if (c === 'g') add(i, 'Snare', 0.3);
+              if (i % 2 === 0) add(i, 'Hi-Hat', 0.5);
+            }
+            add(len - 1, 'Snare', 0.8, 0.5);
+            break;
+          }
+          case 'traproll': { // hi-hat rolls: 16ths -> triplets -> 32nds, clap at the end
+            add(0, 'Kick', 1);
+            for (let i = 0; i < len; i++) {
+              const q = i / len;
+              const subs = q < 0.5 ? [0] : q < 0.75 ? [0, 1 / 3, 2 / 3] : [0, 0.5];
+              subs.forEach((o, k) => add(i, 'Hi-Hat', ramp(i) * (k === 0 ? 0.85 : 0.6), o));
+            }
+            add(len - 1, 'Clap', 1);
+            break;
+          }
         }
         return { style, steps };
       }
@@ -1012,8 +1211,11 @@
           atAudioTime(time, () => setFillUI('playing'));
         }
 
+        let fillProg = null;
         if (fill.active && stepNumber >= fill.active.start) {
-          fill.active.steps[stepNumber - fill.active.start].forEach(ev => extra.push(ev));
+          const idx = stepNumber - fill.active.start;
+          fillProg = (idx + 1) / fill.active.steps.length;
+          fill.active.steps[idx].forEach(ev => extra.push(ev));
           if (stepNumber === NUM_STEPS - 1) {
             fill.active = null;
             fill.crashPending = true;
@@ -1024,8 +1226,10 @@
           });
         }
 
-        hits.forEach((h, lane) => playHit(lane, time, h.vel));
-        extra.forEach(ev => playHit(ev.lane, Math.max(ctx.currentTime, time + ev.offset * stepDuration), ev.vel));
+        humanizer.tick(stepDuration);
+        hits.forEach((h, lane) => playHit(lane, time, h.vel, { step: stepNumber, sub: 0, fillProg: null, stepDur: stepDuration }));
+        extra.forEach(ev => playHit(ev.lane, time + ev.offset * stepDuration, ev.vel,
+                                    { step: stepNumber, sub: ev.offset, fillProg, stepDur: stepDuration }));
       }
 
       function scheduler() {
@@ -1152,7 +1356,7 @@
 
       function buildMidi(notes, bpm) {
           notes = notes.slice().sort((a, b) => a.time - b.time);
-          const PPQN = 96;
+          const PPQN = 960; // fine resolution so humanized timing survives export
           let midiEvents = [];
           let lastTicks = 0;
 
@@ -1258,6 +1462,12 @@
         document.getElementById('driveValue').textContent = driveAmount.toFixed(2);
       });
 
+      document.getElementById('humanizeSlider').addEventListener('input', (e) => {
+        const val = parseInt(e.target.value);
+        humanize = val / 100;
+        document.getElementById('humanizeValue').textContent = val + '%';
+      });
+
       masterSlider.addEventListener('input', (e) => {
         const val = parseFloat(e.target.value);
         if(ctx) masterGain.gain.value = val;
@@ -1270,6 +1480,7 @@
         ctx.resume();
         isPlaying = true;
         playId++;
+        humanizer.reset();
         currentStep = 0;
         nextNoteTime = ctx.currentTime + 0.05;
         scheduler();
