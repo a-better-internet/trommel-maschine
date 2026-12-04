@@ -102,6 +102,9 @@ if (TM_BUILD_PLUGIN)
             juce::juce_audio_processors
             juce::juce_gui_extra
             juce::juce_recommended_config_flags)
+        if (APPLE)
+            target_link_libraries (TrommelHostTest PRIVATE "-framework CoreAudioKit")   # AU hosting (AUGenericView)
+        endif()
         add_dependencies (TrommelHostTest TrommelMaschine_VST3)
     endif()
 endif()

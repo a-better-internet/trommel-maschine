@@ -139,7 +139,7 @@ private:
     std::array<float, kQuantum> outQ {};
     int outPos = kQuantum;
 
-    std::array<float, kQuantum> bus {}, vbuf {}, tmp {}, params {};
+    std::array<float, kQuantum> bus {}, vbuf {}, params {};
 };
 
 } // namespace trommel
