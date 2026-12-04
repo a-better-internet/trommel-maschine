@@ -33,6 +33,79 @@ if (TM_SANITIZE)
     target_link_options (tm_core PUBLIC -fsanitize=address,undefined)
 endif()
 
+# ---- the plugin (JUCE 9) ----
+if (TM_BUILD_PLUGIN)
+    include (FetchContent)
+    # Use a local JUCE checkout with -DFETCHCONTENT_SOURCE_DIR_JUCE=/path/to/JUCE
+    FetchContent_Declare (JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 9.0.6
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable (JUCE)
+
+    juce_add_plugin (TrommelMaschine
+        PRODUCT_NAME "Trommel Maschine"
+        COMPANY_NAME "A Better Internet"
+        BUNDLE_ID "net.abetterinternet.trommelmaschine"
+        PLUGIN_MANUFACTURER_CODE Abin
+        PLUGIN_CODE Trml
+        FORMATS AU VST3 Standalone
+        IS_SYNTH TRUE
+        NEEDS_MIDI_INPUT FALSE
+        NEEDS_MIDI_OUTPUT TRUE
+        IS_MIDI_EFFECT FALSE
+        EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+        NEEDS_WEB_BROWSER TRUE
+        COPY_PLUGIN_AFTER_BUILD FALSE
+        VST3_CATEGORIES Instrument Drum
+        AU_MAIN_TYPE kAudioUnitType_MusicDevice
+        DESCRIPTION "Bauhaus drum machine with fills, humanize and 24-bit recording")
+
+    juce_add_binary_data (TrommelMaschineUI SOURCES ui/dist/index.html)
+
+    target_sources (TrommelMaschine PRIVATE
+        source/Params.cpp
+        source/TakeWriter.cpp
+        source/PluginProcessor.cpp
+        source/PluginEditor.cpp)
+
+    target_compile_definitions (TrommelMaschine PUBLIC
+        JUCE_WEB_BROWSER=1
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_VST3_EMULATE_MIDI_CC_WITH_PARAMETERS=0
+        JUCE_STRICT_REFCOUNTEDPOINTER=1)
+
+    target_link_libraries (TrommelMaschine
+        PRIVATE
+            tm_core
+            TrommelMaschineUI
+            juce::juce_audio_utils
+            juce::juce_gui_extra
+        PUBLIC
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_lto_flags
+            juce::juce_recommended_warning_flags)
+
+    # Host test: loads the built plugin through JUCE's plugin hosting (VST3, and AU on macOS)
+    if (TM_BUILD_TESTS)
+        juce_add_console_app (TrommelHostTest PRODUCT_NAME "TrommelHostTest")
+        target_sources (TrommelHostTest PRIVATE tests/host/HostTest.cpp)
+        target_compile_definitions (TrommelHostTest PRIVATE
+            JUCE_PLUGINHOST_VST3=1
+            JUCE_PLUGINHOST_AU=$<BOOL:${APPLE}>
+            JUCE_MODAL_LOOPS_PERMITTED=1
+            JUCE_WEB_BROWSER=0
+            JUCE_USE_CURL=0)
+        target_link_libraries (TrommelHostTest PRIVATE
+            tm_core
+            juce::juce_audio_processors
+            juce::juce_gui_extra
+            juce::juce_recommended_config_flags)
+        add_dependencies (TrommelHostTest TrommelMaschine_VST3)
+    endif()
+endif()
+
 if (TM_BUILD_TESTS)
     enable_testing()
     add_executable (tm_note_parity tests/NoteParityTest.cpp)

@@ -29,8 +29,8 @@ public:
     double gauss()
     {
         double u = 0, v = 0;
-        while (u == 0) u = next();
-        while (v == 0) v = next();
+        while (u <= 0) u = next();   // next() is in [0, 1): same as the web's `while (u === 0)`
+        while (v <= 0) v = next();
         return std::sqrt (-2.0 * std::log (u)) * std::cos (2.0 * kPi * v);
     }
 
