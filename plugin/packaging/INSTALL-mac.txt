@@ -1,0 +1,34 @@
+Trommel Maschine 1.0.0 for macOS (Audio Unit, VST3, Standalone) - universal: Apple Silicon and Intel
+macOS 11 Big Sur or newer.
+
+INSTALL
+  Option A - installer:
+    Double-click Trommel-Maschine-1.0.0-mac.pkg. It installs
+      /Library/Audio/Plug-Ins/Components/Trommel Maschine.component   (Audio Unit: Logic, GarageBand, Ableton Live, ...)
+      /Library/Audio/Plug-Ins/VST3/Trommel Maschine.vst3              (VST3: Ableton Live, Bitwig, Cubase, Reaper, ...)
+      /Applications/Trommel Maschine.app                               (runs without a DAW)
+    The "Customize" button lets you pick only some of them.
+
+  Option B - manual: unzip the AU / VST3 / Standalone zips and copy them to the folders above
+    (or to ~/Library/Audio/Plug-Ins/... for your user only).
+
+THE BUILD IS NOT SIGNED WITH AN APPLE DEVELOPER ID
+  macOS will say the installer "cannot be opened because it is from an unidentified developer".
+  Right-click (Control-click) the .pkg, choose Open, then Open again.
+  If a plug-in or the app is blocked after copying it by hand, remove the quarantine flag in Terminal:
+      xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/Components/Trommel Maschine.component"
+      xattr -dr com.apple.quarantine "/Library/Audio/Plug-Ins/VST3/Trommel Maschine.vst3"
+      xattr -dr com.apple.quarantine "/Applications/Trommel Maschine.app"
+
+IN YOUR DAW
+  It is an instrument: add it to an instrument / software-instrument track.
+  - SYNC (on by default) follows the DAW: press play in the DAW and the pattern plays in time, bar-aligned.
+    Turn SYNC off to use the plug-in's own Play / Stop and Tempo.
+  - Every control is automatable (326 parameters), including every step and every pattern-library preset.
+  - The DAW's program / preset list is the pattern library: choosing one switches to that pattern alone.
+  - MIDI out: every hit is also sent as MIDI (channel 10, General MIDI drum notes), so you can record the
+    pattern as MIDI or drive another drum instrument, in hosts that route instrument MIDI output (e.g.
+    Ableton Live, Bitwig, Reaper). Logic Pro does not pass on MIDI from instrument plug-ins.
+  - Record (the black circle) records a 24-bit WAV + MIDI take; WAV 24 / MIDI save it with the BPM in the name.
+  - Logic: if the plug-in does not show up, run in Terminal:  killall -9 AudioComponentRegistrar
+    and rescan in Logic > Settings > Plug-in Manager.

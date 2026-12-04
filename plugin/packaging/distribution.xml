@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Trommel Maschine</title>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_localSystem="true"/>
+    <os-version min="11.0"/>
+    <choices-outline>
+        <line choice="au"/>
+        <line choice="vst3"/>
+        <line choice="app"/>
+    </choices-outline>
+    <choice id="au" title="Audio Unit" description="Trommel Maschine.component in /Library/Audio/Plug-Ins/Components">
+        <pkg-ref id="net.abetterinternet.trommelmaschine.au"/>
+    </choice>
+    <choice id="vst3" title="VST3" description="Trommel Maschine.vst3 in /Library/Audio/Plug-Ins/VST3">
+        <pkg-ref id="net.abetterinternet.trommelmaschine.vst3"/>
+    </choice>
+    <choice id="app" title="Standalone app" description="Trommel Maschine.app in /Applications">
+        <pkg-ref id="net.abetterinternet.trommelmaschine.app"/>
+    </choice>
+    <pkg-ref id="net.abetterinternet.trommelmaschine.au" version="1.0.0">au.pkg</pkg-ref>
+    <pkg-ref id="net.abetterinternet.trommelmaschine.vst3" version="1.0.0">vst3.pkg</pkg-ref>
+    <pkg-ref id="net.abetterinternet.trommelmaschine.app" version="1.0.0">app.pkg</pkg-ref>
+</installer-gui-script>

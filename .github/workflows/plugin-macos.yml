@@ -1,0 +1,183 @@
+name: Plugin (macOS build, test, auval, package)
+
+on:
+  push:
+    branches: [VST]
+    paths: ['plugin/**', 'index.html', '.github/workflows/plugin-macos.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------------ macOS: the product
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      BUILD: ${{ github.workspace }}/build
+      ART: ${{ github.workspace }}/build/TrommelMaschine_artefacts/Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Plugin UI is up to date with index.html
+        working-directory: plugin/ui
+        run: |
+          npm ci
+          npm run build
+          git diff --exit-code -- dist/index.html
+
+      - name: Configure (universal binary arm64 + x86_64)
+        run: cmake -S plugin -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build AU, VST3, Standalone, tests
+        run: cmake --build "$BUILD" --config Release -j "$(sysctl -n hw.ncpu)"
+
+      - name: Universal binaries
+        run: |
+          set -e
+          for b in "$ART/AU/Trommel Maschine.component/Contents/MacOS/Trommel Maschine" \
+                   "$ART/VST3/Trommel Maschine.vst3/Contents/MacOS/Trommel Maschine" \
+                   "$ART/Standalone/Trommel Maschine.app/Contents/MacOS/Trommel Maschine"; do
+            echo "$b"; lipo -info "$b"
+            lipo "$b" -verify_arch arm64 x86_64
+          done
+
+      - name: Core tests (arm64)
+        working-directory: build
+        run: ctest -C Release --output-on-failure
+
+      - name: Core tests (x86_64 slice under Rosetta)
+        working-directory: build
+        run: |
+          set -e
+          for t in tm_note_parity tm_level_parity tm_waveform_parity tm_export_parity; do
+            arch -x86_64 "./$t" | tail -1
+          done
+
+      - name: Install plugins (ad-hoc signed) for the host test and auval
+        run: |
+          set -e
+          mkdir -p ~/Library/Audio/Plug-Ins/Components ~/Library/Audio/Plug-Ins/VST3
+          for b in "$ART/AU/Trommel Maschine.component" "$ART/VST3/Trommel Maschine.vst3" "$ART/Standalone/Trommel Maschine.app"; do
+            codesign --force --deep --sign - "$b"
+            codesign --verify --deep --strict "$b"
+          done
+          cp -R "$ART/AU/Trommel Maschine.component" ~/Library/Audio/Plug-Ins/Components/
+          cp -R "$ART/VST3/Trommel Maschine.vst3" ~/Library/Audio/Plug-Ins/VST3/
+          killall -9 AudioComponentRegistrar || true
+
+      - name: auval (arm64)
+        run: |
+          auval -a | grep -i trml
+          auval -strict -v aumu Trml Abin | tee auval-arm64.txt
+          grep -q "AU VALIDATION SUCCEEDED" auval-arm64.txt
+
+      - name: auval (x86_64 under Rosetta)
+        run: |
+          arch -x86_64 auval -strict -v aumu Trml Abin | tee auval-x86_64.txt
+          grep -q "AU VALIDATION SUCCEEDED" auval-x86_64.txt
+
+      - name: Host test (VST3, with the editor)
+        run: |
+          mkdir -p screenshots
+          TM_SCREENSHOT_CMD="screencapture -x screenshots/editor-vst3.png" \
+            "$BUILD/TrommelHostTest_artefacts/Release/TrommelHostTest" \
+            ~/Library/Audio/Plug-Ins/VST3/"Trommel Maschine.vst3" --editor | tee hosttest-vst3.txt
+          test "${PIPESTATUS[0]}" = 0
+
+      - name: Host test (AU)
+        run: |
+          "$BUILD/TrommelHostTest_artefacts/Release/TrommelHostTest" "AudioUnit:Synths/aumu,Trml,Abin" | tee hosttest-au.txt
+          test "${PIPESTATUS[0]}" = 0
+
+      - name: Host test (VST3, x86_64 under Rosetta)
+        run: |
+          arch -x86_64 "$BUILD/TrommelHostTest_artefacts/Release/TrommelHostTest" \
+            ~/Library/Audio/Plug-Ins/VST3/"Trommel Maschine.vst3" | tee hosttest-vst3-x86_64.txt
+          test "${PIPESTATUS[0]}" = 0
+
+      - name: Package (.pkg installer + zip)
+        run: |
+          set -e
+          VERSION=1.0.0
+          STAGE="$RUNNER_TEMP/stage"
+          rm -rf "$STAGE"; mkdir -p "$STAGE/au" "$STAGE/vst3" "$STAGE/app" dist
+          cp -R "$ART/AU/Trommel Maschine.component" "$STAGE/au/"
+          cp -R "$ART/VST3/Trommel Maschine.vst3" "$STAGE/vst3/"
+          cp -R "$ART/Standalone/Trommel Maschine.app" "$STAGE/app/"
+          pkgbuild --root "$STAGE/au" --install-location /Library/Audio/Plug-Ins/Components \
+            --identifier net.abetterinternet.trommelmaschine.au --version $VERSION "$RUNNER_TEMP/au.pkg"
+          pkgbuild --root "$STAGE/vst3" --install-location /Library/Audio/Plug-Ins/VST3 \
+            --identifier net.abetterinternet.trommelmaschine.vst3 --version $VERSION "$RUNNER_TEMP/vst3.pkg"
+          pkgbuild --root "$STAGE/app" --install-location /Applications \
+            --identifier net.abetterinternet.trommelmaschine.app --version $VERSION "$RUNNER_TEMP/app.pkg"
+          productbuild --distribution plugin/packaging/distribution.xml --package-path "$RUNNER_TEMP" \
+            "dist/Trommel-Maschine-$VERSION-mac.pkg"
+          pkgutil --check-signature "dist/Trommel-Maschine-$VERSION-mac.pkg" || true
+          pkgutil --payload-files "dist/Trommel-Maschine-$VERSION-mac.pkg" | grep -E "component|vst3|app" | head
+          cp plugin/packaging/INSTALL-mac.txt dist/
+          (cd "$STAGE" && ditto -c -k --keepParent au/"Trommel Maschine.component" "$GITHUB_WORKSPACE/dist/Trommel-Maschine-$VERSION-AU.zip" \
+            && ditto -c -k --keepParent vst3/"Trommel Maschine.vst3" "$GITHUB_WORKSPACE/dist/Trommel-Maschine-$VERSION-VST3.zip" \
+            && ditto -c -k --keepParent app/"Trommel Maschine.app" "$GITHUB_WORKSPACE/dist/Trommel-Maschine-$VERSION-Standalone.zip")
+          ls -la dist
+
+      - name: Test the installer
+        run: |
+          set -e
+          sudo installer -pkg dist/Trommel-Maschine-1.0.0-mac.pkg -target /
+          test -d "/Library/Audio/Plug-Ins/Components/Trommel Maschine.component"
+          test -d "/Library/Audio/Plug-Ins/VST3/Trommel Maschine.vst3"
+          test -d "/Applications/Trommel Maschine.app"
+          rm -rf ~/Library/Audio/Plug-Ins/Components/"Trommel Maschine.component"
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu Trml Abin | tail -3
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Trommel-Maschine-mac
+          path: dist/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports-mac
+          path: |
+            auval-*.txt
+            hosttest-*.txt
+            screenshots/
+
+  # ------------------------------------------------------------------ Linux: sanitizers + UI parity
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Core tests with ASan + UBSan
+        run: |
+          cmake -S plugin -B build-asan -DTM_BUILD_PLUGIN=OFF -DTM_SANITIZE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build-asan -j "$(nproc)"
+          cd build-asan && UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --output-on-failure -j 3
+
+      - name: Plugin window pixel parity with the web page
+        run: |
+          cd plugin/ui && npm ci && cd ..
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+          node tests/ui/ui-parity.mjs ui-parity-out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-parity-screenshots
+          path: plugin/ui-parity-out/
