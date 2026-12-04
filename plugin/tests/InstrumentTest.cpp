@@ -376,6 +376,8 @@ void audition()
 // ---------------------------------------------------------------- 5. safety
 void safety()
 {
+    uint64_t maxStolen = 0;
+    double maxPeak = 0;
     for (double sr : { 44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0 })
         for (int block : { 1, 17, 1024, 8192 }) {
             auto inst = std::make_unique<Instrument>();
@@ -417,6 +419,8 @@ void safety()
                 }
                 for (auto& e : midi.ev) if (e.frame < (uint64_t) pos || e.frame >= (uint64_t) (pos + n)) finite = false;
             }
+            maxStolen = std::max (maxStolen, inst->getEngine().stolenVoices());
+            maxPeak = std::max (maxPeak, peak);
             // the drive curve is bounded to [-1, 1]; master <= 1
             check (finite && peak <= 1.0001, "safety sr " + std::to_string ((int) sr) + " block " + std::to_string (block)
                                                  + ": peak " + std::to_string (peak) + (finite ? "" : " NON-FINITE / bad MIDI offset")
@@ -431,6 +435,8 @@ void safety()
             for (float x : after) silent = silent && x == 0;
             check (silent && inst->getEngine().activeVoices() == 0, "safety sr " + std::to_string ((int) sr) + ": silent after stop");
         }
+    std::printf ("safety: 6 sample rates x 4 block sizes, everything on at maximum: peak %.3f, at most %llu voices stolen\n",
+                 maxPeak, (unsigned long long) maxStolen);
 }
 } // namespace
 
