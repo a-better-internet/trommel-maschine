@@ -73,7 +73,8 @@ every decision.
 | Export parity (`tm_export_parity`) | WAV and MIDI files written by the page's encoder vs the plugin's | **byte-identical** (6 files) + 4 file-name checks |
 | Instrument (`tm_instrument_test`) | plugin transport vs the offline reference path; host sync; recording; audition; stress | **327 checks, 0 failed**: free-run output **bit-identical** in 68 scenarios × 3 block-size patterns (1…4096 frames); host grid within **0.5 frame** of exact in 54 cases (3 rates × 3 tempos × 2 swings × 3 block sizes); loops never double or drop a downbeat; 44.1–192 kHz × block sizes 1/17/1024/8192 with everything on at maximum: finite, peak 0.567, 0 voices stolen |
 | Sanitizers | all of the above under ASan + UBSan | clean |
-| Host test (`TrommelHostTest`) | loads the **built** VST3 / AU through JUCE hosting like a DAW | all 326 parameters, 76 programs, state round trip, **audio and MIDI out bit-identical** to the core over 8 s with live parameter changes and fills, kicks on the host beat grid (0.00 frames off), editor opens and clicking its Play button plays |
+| Host test (`TrommelHostTest`) | loads the **built** VST3 and AU (arm64, and the VST3 also as x86_64 under Rosetta) through JUCE hosting like a DAW | all 326 parameters, 76 programs, state round trip; **audio bit-identical** to the core in free run (8 s with live parameter changes and fills) and in host sync (swing, humanize, a host loop); **MIDI out identical** (sample-exact for VST3; per block for AU, because JUCE's AU *host* code drops the in-block offsets of MIDI coming out of a plugin); kicks on the host beat grid (0.00 frames off); the editor opens, and clicking its Play button plays (checked under Xvfb) |
+| `auval -strict` | Apple's AU validator, arm64 and x86_64 | **AU VALIDATION SUCCEEDED** on both |
 | UI parity (`tests/ui/ui-parity.mjs`) | plugin window vs the web page in Chromium, pixel by pixel | **0 differing pixels** at 1280 px and 1100 px wide and after the same edits in both |
 
 Notes:
@@ -114,7 +115,8 @@ Additions (things the web page does not have)
 
 8. **MIDI out.** Every hit is sent as MIDI on channel 10 (the General MIDI notes of the web's MIDI export,
    velocity `round(v × 127)` clamped 1–127, note-off after 100 ms). Auditions send no MIDI. No MIDI input
-   (as agreed).
+   (as agreed): the VST3 declares none; an Audio Unit instrument (`aumu`) always has a MIDI input by
+   definition of the format, and the plugin ignores whatever arrives there.
 9. **SYNC button** (`followHost` parameter) between Stop and Record, styled like the transport buttons. It is
    hidden for the UI pixel comparison; everything else in the window is the web page.
 10. **Automation parameters** `play` and `fillTrigger` (a rising edge = pressing Fill with the current Style and

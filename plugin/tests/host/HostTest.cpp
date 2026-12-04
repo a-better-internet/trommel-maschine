@@ -29,6 +29,9 @@ void check (bool ok, const String& what)
 }
 
 constexpr uint32_t kSeed = 20260101;
+// JUCE's AU host (AudioUnitPluginInstance::renderMidiOutput) stamps MIDI coming out of a hosted AU with the
+// wall clock and drops the packets' sample offsets, so for AU the MIDI comparison is per block.
+bool isAU = false;
 constexpr double kSr = 48000;
 constexpr int kBlock = 512;
 
@@ -60,6 +63,7 @@ std::unique_ptr<AudioPluginInstance> load (AudioPluginFormatManager& fm, const S
         if (f->fileMightContainThisPluginType (what)) f->findAllTypesForFile (types, what);
     if (types.isEmpty()) { check (false, "no plugin found in " + what); return nullptr; }
     String err;
+    isAU = types[0]->pluginFormatName == "AudioUnit";
     auto inst = fm.createPluginInstance (*types[0], kSr, kBlock, err);
     check (inst != nullptr, "load " + types[0]->pluginFormatName + " '" + types[0]->name + "' " + err);
     return inst;
@@ -101,6 +105,29 @@ struct RefMidi : trommel::MidiOut {
     std::vector<std::pair<uint64_t, std::array<uint8_t, 3>>> ev;
     void midiEvent (int off, uint8_t a, uint8_t b, uint8_t c) override { ev.push_back ({ blockStart + (uint64_t) off, { a, b, c } }); }
 };
+
+using MidiLog = std::vector<std::pair<uint64_t, std::array<uint8_t, 3>>>;
+
+// Compares the plugin's MIDI out with the core's (sorted by time like a host MIDI buffer). Exact frames for
+// VST3; block granularity for AU (see isAU).
+bool sameMidi (const MidiLog& got, MidiLog ref, const char* label)
+{
+    std::stable_sort (ref.begin(), ref.end(), [] (auto& a, auto& b) { return a.first < b.first; });
+    MidiLog g = got;
+    if (isAU) {
+        for (auto& e : g) e.first = e.first / kBlock * kBlock;
+        for (auto& e : ref) e.first = e.first / kBlock * kBlock;
+    }
+    if (g == ref) return true;
+    for (size_t i = 0; i < std::max (g.size(), ref.size()); ++i) {
+        auto show = [] (const MidiLog& v, size_t k) { return k < v.size() ? String ((int64) v[k].first) + ":" + String::toHexString (v[k].second.data(), 3) : String ("-"); };
+        if (i >= g.size() || i >= ref.size() || g[i] != ref[i]) {
+            std::printf ("     %s: first MIDI difference at #%d: plugin %s  core %s\n", label, (int) i, show (g, i).toRawUTF8(), show (ref, i).toRawUTF8());
+            break;
+        }
+    }
+    return false;
+}
 
 void testParityFreeRun (AudioPluginFormatManager& fm, const String& path)
 {
@@ -161,26 +188,20 @@ void testParityFreeRun (AudioPluginFormatManager& fm, const String& path)
     check (peak > 0.1, "free run: plays (peak " + String (peak, 3) + ")");
     check (maxDiff == 0, "free run: audio bit-identical to the core Instrument over 8 s (max diff " + String (maxDiff) + ")");
     check (stereoSame, "free run: both output channels identical (mono instrument)");
-    // a host MIDI buffer is ordered by sample position (events at the same position keep their order)
-    std::stable_sort (refMidi.ev.begin(), refMidi.ev.end(), [] (auto& a, auto& b) { return a.first < b.first; });
     int ons = 0;
     for (auto& e : refMidi.ev) if ((e.second[0] & 0xF0) == 0x90) ++ons;
-    check (gotMidi == refMidi.ev && ons > 50, "free run: MIDI out identical to the core Instrument (" + String (ons) + " notes, "
-                                                  + String ((int) gotMidi.size()) + " events)");
-    if (gotMidi != refMidi.ev)
-        for (size_t i = 0; i < std::max (gotMidi.size(), refMidi.ev.size()); ++i) {
-            auto show = [] (auto& v, size_t i) { return i < v.size() ? String ((int64) v[i].first) + ":" + String::toHexString (v[i].second.data(), 3) : String ("-"); };
-            if (i >= gotMidi.size() || i >= refMidi.ev.size() || gotMidi[i] != refMidi.ev[i]) {
-                std::printf ("     first MIDI difference at #%d: plugin %s  core %s\n", (int) i, show (gotMidi, i).toRawUTF8(), show (refMidi.ev, i).toRawUTF8());
-                break;
-            }
-        }
+    check (sameMidi (gotMidi, refMidi.ev, "free run") && ons > 50,
+           String ("free run: MIDI out identical to the core Instrument (") + String (ons) + " notes, " + String ((int) gotMidi.size())
+               + " events" + (isAU ? ", per block: JUCE's AU host drops in-block offsets)" : ", sample-exact)"));
     bool ch10 = true;
     for (auto& e : gotMidi) ch10 = ch10 && (e.second[0] & 0x0F) == 9;
     check (ch10, "free run: all MIDI on channel 10");
     p.inst->releaseResources();
 }
 
+// Host transport at 128 BPM starting mid-bar, with swing and humanize, looping back after two bars.
+// The plugin must produce exactly what the core Instrument produces from the same host positions, and the
+// core's kicks must sit on the beat grid.
 void testHostSync (AudioPluginFormatManager& fm, const String& path)
 {
     Plugin p;
@@ -190,29 +211,80 @@ void testHostSync (AudioPluginFormatManager& fm, const String& path)
     Playhead ph;
     ph.playing = true;
     ph.bpm = 128;
-    ph.ppq = 0;
     p.inst->setPlayHead (&ph);
     p.inst->prepareToPlay (kSr, kBlock);
+    p.set ("Swing", 0.25f);
+    p.set ("Humanize", 0.4f);
+
+    trommel::Settings s;
+    s.swing = 25; s.humanize = 40; s.presets[0] = true;
+    auto ref = std::make_unique<trommel::Instrument>();
+    ref->prepare (kSr, kSeed);
+    RefMidi refMidi;
+
     AudioBuffer<float> buf (2, kBlock);
     MidiBuffer midi;
-    std::vector<uint64_t> kicks;
-    for (int b = 0; b < (int) (kSr * 4 / kBlock); ++b) {
-        ph.ppq = (double) b * kBlock / kSr * ph.bpm / 60.0;
+    MidiLog gotMidi;
+    std::vector<float> refBlock (kBlock);
+    double maxDiff = 0, peak = 0;
+    const double ppqStart = 0.6, loopLen = 8.0;   // host loop: ppq 0.6 .. 8.6, two bars, played twice
+    const int blocks = (int) (kSr * 7.5 / kBlock);
+    for (int b = 0; b < blocks; ++b) {
+        double ppq = ppqStart + (double) b * kBlock / kSr * ph.bpm / 60.0;
+        while (ppq >= ppqStart + loopLen) ppq -= loopLen;
+        ph.ppq = ppq;
         buf.clear();
         midi.clear();
         p.inst->processBlock (buf, midi);
         for (const auto m : midi)
-            if (m.getMessage().isNoteOn() && m.getMessage().getNoteNumber() == 36) kicks.push_back ((uint64_t) b * kBlock + (uint64_t) m.samplePosition);
+            gotMidi.push_back ({ (uint64_t) b * kBlock + (uint64_t) m.samplePosition, { m.data[0], m.data[1], (uint8_t) (m.numBytes > 2 ? m.data[2] : 0) } });
+        trommel::HostPosition h;
+        h.playing = h.hasPpq = h.hasBpm = true;
+        h.ppq = ppq;
+        h.bpm = ph.bpm;
+        refMidi.blockStart = (uint64_t) b * kBlock;
+        ref->process (s, h, nullptr, 0, refBlock.data(), kBlock, &refMidi, nullptr, false);
+        for (int i = 0; i < kBlock; ++i) {
+            maxDiff = std::max (maxDiff, (double) std::abs (buf.getSample (0, i) - refBlock[(size_t) i]));
+            peak = std::max (peak, (double) std::abs (buf.getSample (0, i)));
+        }
     }
-    // House Basic: kick on every beat
-    bool ok = kicks.size() >= 8;
+    check (peak > 0.1 && maxDiff == 0, "host sync: audio bit-identical to the core Instrument (peak " + String (peak, 3)
+                                           + ", max diff " + String (maxDiff) + ")");
+    check (sameMidi (gotMidi, refMidi.ev, "host sync"), String ("host sync: MIDI out identical to the core Instrument (")
+                                                         + String ((int) gotMidi.size()) + " events)");
+
+    // core kicks (House Basic: every beat; humanize moves them, so check a quantized run too)
+    auto quant = std::make_unique<trommel::Instrument>();
+    quant->prepare (kSr, kSeed);
+    trommel::Settings q;
+    q.presets[0] = true;
+    RefMidi qm;
+    std::vector<float> tmp (kBlock);
+    for (int b = 0; b < blocks; ++b) {
+        double ppq = ppqStart + (double) b * kBlock / kSr * ph.bpm / 60.0;
+        while (ppq >= ppqStart + loopLen) ppq -= loopLen;
+        trommel::HostPosition h;
+        h.playing = h.hasPpq = h.hasBpm = true;
+        h.ppq = ppq;
+        h.bpm = ph.bpm;
+        qm.blockStart = (uint64_t) b * kBlock;
+        quant->process (q, h, nullptr, 0, tmp.data(), kBlock, &qm, nullptr, false);
+    }
     double worst = 0;
-    for (size_t i = 1; i < kicks.size() && ok; ++i) {
-        const double want = (double) i * 60.0 / ph.bpm * kSr;
-        worst = std::max (worst, std::abs ((double) kicks[i] - want));
+    int kicks = 0;
+    const double framesPerBeat = 60.0 / ph.bpm * kSr;
+    for (auto& e : qm.ev) {
+        if (e.second[0] != 0x99 || e.second[1] != 36) continue;
+        ++kicks;
+        // host time -> ppq (piecewise: the host loops every 8 beats)
+        double t = (double) e.first / framesPerBeat;
+        double beat = ppqStart + t;
+        while (beat >= ppqStart + loopLen - 1e-9) beat -= loopLen;
+        worst = std::max (worst, std::abs (beat - std::round (beat)) * framesPerBeat);
     }
-    ok = ok && worst <= 0.5;
-    check (ok, "host sync @128 BPM: " + String ((int) kicks.size()) + " kicks on the beat grid (worst " + String (worst, 2) + " frames)");
+    check (kicks >= 13 && worst <= 0.5, "host sync @128 BPM with a loop: " + String (kicks) + " kicks, all on the beat grid (worst "
+                                            + String (worst, 2) + " frames)");
     p.inst->setPlayHead (nullptr);
     p.inst->releaseResources();
 }
@@ -225,7 +297,9 @@ void testParamsProgramsState (AudioPluginFormatManager& fm, const String& path)
     p.index();
     auto* proc = p.inst.get();
     check (proc->getMainBusNumOutputChannels() == 2 && proc->getTotalNumInputChannels() == 0, "bus layout: stereo out, no input");
-    check (! proc->acceptsMidi() && proc->producesMidi(), "MIDI: no input, MIDI output");
+    // An AU instrument (aumu) always has a MIDI input by definition of the format; the plugin ignores it.
+    check ((isAU || ! proc->acceptsMidi()) && proc->producesMidi(),
+           String ("MIDI: ") + (isAU ? "AU instrument (MIDI input implied by the format, ignored)" : "no input") + ", MIDI output");
 
     int missing = 0, dup = 0;
     std::map<String, int> count;
