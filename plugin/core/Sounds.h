@@ -51,8 +51,10 @@ struct PartialsParams {
 class VoiceSink {
 public:
     virtual ~VoiceSink() = default;
-    // playHit's per-hit tone filter (voiceOut): lowpass at nyq(hitCutoff), Q 0.5, only when hitCutoff < 16000
-    double hitCutoff = 20000;
+    // playHit's per-hit tone filter (voiceOut): every voice between beginHit/endHit goes through one lowpass
+    // at nyq(cutoff), Q 0.5, when cutoff < 16000 (otherwise straight into the drive stage).
+    virtual void beginHit (double /*cutoff*/) {}
+    virtual void endHit() {}
     virtual void tone (double t, const ToneParams&) = 0;
     // offset = buffer read offset in seconds, already drawn from the Rng exactly like the web noise()
     virtual void noise (double t, const NoiseParams&, double offset) = 0;

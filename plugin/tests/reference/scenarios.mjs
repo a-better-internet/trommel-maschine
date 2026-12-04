@@ -135,3 +135,15 @@ export function levelScenarios () {
   }
   return out;
 }
+
+// Waveform parity: short renders compared sample by sample (residual-to-signal ratio).
+export function waveScenarios () {
+  return [
+    base({ name: 'wave/kit-drive-humanize', seed: 4000, presets: [], tempo: 140, drive: 0.6, humanize: 50, steps: 8,
+      lanes: Object.fromEntries(DRUM_NAMES.map((_, i) => [i, { pattern: i % 2 ? '0100100100100100' : '1001001001001001' }])) }),
+    base({ name: 'wave/fill-toms', seed: 4001, presets: [3], tempo: 170, humanize: 80, steps: 16,
+      events: [{ step: 1, type: 'fill', style: 'toms', length: 8 }] }),
+    base({ name: 'wave/sounds-44k1', seed: 4002, sampleRate: 44100, presets: [], tempo: 150, drive: 0.2, steps: 8,
+      lanes: Object.fromEntries(DRUM_NAMES.map((_, i) => [i, { sound: SOUNDS[(i * 4 + 3) % SOUNDS.length].id, pattern: '1000000010000000'.slice(i % 8) + '1000000010000000'.slice(0, i % 8), pitch: 0.8 + (i % 4) * 0.2 }])) }),
+  ];
+}

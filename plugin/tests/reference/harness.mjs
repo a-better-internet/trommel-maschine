@@ -170,7 +170,7 @@ export async function withHarness (fn, { webPath } = {}) {
         await context.close();
       }
     };
-    return await fn({ run, sha256 });
+    return await fn({ run, sha256, browserVersion: browser.version() });
   } finally {
     await browser.close();
   }

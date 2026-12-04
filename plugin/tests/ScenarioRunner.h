@@ -122,9 +122,9 @@ private:
 
     void onHit (const trommel::Hit& h) override
     {
-        sink.hitCutoff = h.cutoff;
+        sink.beginHit (h.cutoff);
         trommel::playSound (h.sound, h.time, h.v, h.pitch, sink, rng, 3.0);
-        sink.hitCutoff = 20000;
+        sink.endHit();
         st.hits.push_back ({ h, rng.callCount() });
     }
 

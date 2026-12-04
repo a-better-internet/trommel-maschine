@@ -4,15 +4,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withHarness, scenarioSeconds } from './harness.mjs';
-import { noteScenarios, levelScenarios } from './scenarios.mjs';
+import { noteScenarios, levelScenarios, waveScenarios } from './scenarios.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const doLevels = args.includes('--levels');
+const doWaves = args.includes('--waves');
 
-await withHarness(async ({ run, sha256 }) => {
-  const meta = { source: 'index.html', sourceSha256: sha256, chromium: null, generated: new Date().toISOString() };
+await withHarness(async ({ run, sha256, browserVersion }) => {
+  const meta = { source: 'index.html', sourceSha256: sha256, chromium: browserVersion, generated: new Date().toISOString() };
+  if (doWaves) {
+    const results = [];
+    for (const sc of waveScenarios()) {
+      const seconds = scenarioSeconds(sc, 0.6);
+      const r = await run(sc, { render: { window: 0.25, keepAudio: true }, seconds });
+      results.push({ scenario: sc, seconds, audioF32Base64: Buffer.from(new Float32Array(r.audio).buffer).toString('base64') });
+      console.log(sc.name, r.audio.length, 'samples');
+    }
+    fs.writeFileSync(path.join(here, 'golden-waveforms.json'), JSON.stringify({ meta, results }));
+    return;
+  }
   if (!doLevels) {
     const scenarios = noteScenarios().filter(s => !only || s.name.includes(only));
     const results = [];
