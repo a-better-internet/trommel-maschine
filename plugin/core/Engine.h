@@ -31,7 +31,12 @@ public:
     // driveNode.curve = makeDriveCurve(amount) / masterGain.gain.value = value. Applied from the next quantum.
     void setDrive (double amount);
     void setMaster (double gain) { master = (float) gain; }
+    // While true the drive stage keeps processing with no voices, like Chromium while sources are scheduled
+    // (the plugin sets it while the transport runs, so gaps between notes match the web output exactly)
+    void setKeepAlive (bool on) { keepAlive = on; }
 
+    // Removes voices that start at or after `frame` (not yet sounding); used when the host jumps
+    void cancelVoicesFrom (uint64_t frame);
     // Kills all voices and clears filter / oversampler state (keeps the clock running)
     void silence();
     // Resets the clock to frame 0 as well (a new AudioContext)
@@ -116,6 +121,7 @@ private:
     std::vector<float> pendingCurve;
     bool curvePending = false;
     float master = 0.8f;
+    bool keepAlive = false;
 
     std::vector<Voice> voices;
     std::vector<int> freeList;

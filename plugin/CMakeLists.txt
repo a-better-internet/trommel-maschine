@@ -20,7 +20,9 @@ add_library (tm_core STATIC
     core/Sequencer.cpp
     core/Sounds.cpp
     core/WebAudio.cpp
-    core/Engine.cpp)
+    core/Engine.cpp
+    core/TakeEncoder.cpp
+    core/Instrument.cpp)
 target_include_directories (tm_core PUBLIC core)
 set_target_properties (tm_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if (NOT MSVC)
@@ -47,4 +49,14 @@ if (TM_BUILD_TESTS)
     target_link_libraries (tm_waveform_parity PRIVATE tm_core)
     target_compile_definitions (tm_waveform_parity PRIVATE TM_GOLDEN_WAVEFORMS="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/golden-waveforms.json")
     add_test (NAME waveform_parity COMMAND tm_waveform_parity)
+
+    add_executable (tm_export_parity tests/ExportParityTest.cpp)
+    target_link_libraries (tm_export_parity PRIVATE tm_core)
+    target_compile_definitions (tm_export_parity PRIVATE TM_GOLDEN_EXPORT="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/golden-export.json")
+    add_test (NAME export_parity COMMAND tm_export_parity)
+
+    add_executable (tm_instrument_test tests/InstrumentTest.cpp)
+    target_link_libraries (tm_instrument_test PRIVATE tm_core)
+    target_compile_definitions (tm_instrument_test PRIVATE TM_GOLDEN_LEVELS="${CMAKE_CURRENT_SOURCE_DIR}/tests/reference/golden-levels.json")
+    add_test (NAME instrument COMMAND tm_instrument_test)
 endif()

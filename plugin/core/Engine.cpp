@@ -74,6 +74,12 @@ void Engine::setDrive (double amount)
     curvePending = true;
 }
 
+void Engine::cancelVoicesFrom (uint64_t frame)
+{
+    for (int k = (int) active.size() - 1; k >= 0; --k)
+        if (voices[(size_t) active[(size_t) k]].start >= frame) freeVoice (k);
+}
+
 void Engine::silence()
 {
     while (! active.empty()) freeVoice ((int) active.size() - 1);
@@ -373,7 +379,7 @@ void Engine::renderQuantum()
     for (int i : usedHitFilters) std::fill (hitFilters[(size_t) i].in.begin(), hitFilters[(size_t) i].in.end(), 0.0f);
 
     // Chromium keeps the graph (and the shaper) processing while any source is scheduled or playing
-    bool any = ! active.empty();
+    bool any = keepAlive || ! active.empty();
     for (int k = 0; k < (int) active.size(); ++k) {
         Voice& v = voices[(size_t) active[(size_t) k]];
         if (v.start >= q0 + kQuantum) continue;
